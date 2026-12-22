@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../../components/Button';
+import { FormError } from '../../../components/FormError';
 import { useCreateApiKey } from '../hooks/useIntegrations';
 import type { CreatedApiKey } from '../../../types/models';
 import styles from './Integrations.module.css';
@@ -96,6 +97,8 @@ export function CreateApiKeyDialog({ facilityId, onClose }: CreateApiKeyDialogPr
                   required
                   maxLength={100}
                   autoFocus
+                  aria-invalid={createMutation.isError || undefined}
+                  aria-describedby={createMutation.isError ? 'create-key-error' : undefined}
                 />
               </div>
               <div className={styles.modalActions}>
@@ -106,11 +109,10 @@ export function CreateApiKeyDialog({ facilityId, onClose }: CreateApiKeyDialogPr
                   {createMutation.isPending ? 'Creating…' : 'Create key'}
                 </Button>
               </div>
-              {createMutation.isError && (
-                <p style={{ color: '#b3261e', fontSize: 'var(--text-sm)', margin: 0 }}>
-                  Failed to create key. Please try again.
-                </p>
-              )}
+              <FormError
+                id="create-key-error"
+                message={createMutation.isError ? 'Failed to create key. Please try again.' : null}
+              />
             </form>
           </>
         )}

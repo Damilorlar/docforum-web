@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useT } from '../../../i18n/useT';
 import { Button } from '../../../components/Button';
+import { FormError } from '../../../components/FormError';
 import { useTimeZone } from '../../../i18n/TimeZoneProvider';
 import { formatDate } from '../../../i18n/time-zone';
 import type { FacilityInvite } from '../../../types/models';
@@ -24,6 +26,21 @@ export function PendingInvitesList({
 }: PendingInvitesListProps) {
   const t = useT();
   const { timeZone } = useTimeZone();
+  const [revokeError, setRevokeError] = useState<{ inviteId: string; message: string } | null>(
+    null,
+  );
+
+  const handleRevoke = async (inviteId: string) => {
+    setRevokeError(null);
+    try {
+      await onRevoke(inviteId);
+    } catch {
+      setRevokeError({
+        inviteId,
+        message: t('facilityTeam.revokeError', 'Could not revoke this invitation. Please try again.'),
+      });
+    }
+  };
 
   // If not owner, do not render pending invites (hidden for staff)
   if (!isOwner) return null;
@@ -90,14 +107,22 @@ export function PendingInvitesList({
                       </Button>
                       <Button
                         variant="secondary"
-                        onClick={() => onRevoke(invite.id)}
+                        onClick={() => handleRevoke(invite.id)}
                         loading={isRevoking}
+                        className={styles.dangerButton}
                         aria-label={`${t('facilityTeam.revoke', 'Revoke')} invite for ${invite.email}`}
-                        style={{ fontSize: 'var(--text-xs)', padding: '0.2rem 0.6rem', color: '#b3261e' }}
+                        aria-describedby={
+                          revokeError?.inviteId === invite.id
+                            ? `revoke-error-${invite.id}`
+                            : undefined
+                        }
                       >
                         {t('facilityTeam.revoke', 'Revoke')}
                       </Button>
                     </div>
+                    {revokeError?.inviteId === invite.id && (
+                      <FormError id={`revoke-error-${invite.id}`} message={revokeError.message} />
+                    )}
                   </td>
                 </tr>
               ))}
