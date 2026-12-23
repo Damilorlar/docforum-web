@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { DatePicker } from '../../../components/DatePicker';
 import { useFormat } from '../../../i18n/useFormat';
-import { useT } from '../../../i18n/useT';
 import type { DateRangePreset } from '../../../types/models';
 import styles from './PracticeInsights.module.css';
 
@@ -19,37 +17,31 @@ export function DateRangeSelector({
   onChangePreset,
 }: DateRangeSelectorProps) {
   const { formatDate } = useFormat();
-  const t = useT();
   const [customStart, setCustomStart] = useState(startDate);
   const [customEnd, setCustomEnd] = useState(endDate);
   const [status, setStatus] = useState('');
 
   const presets: { id: DateRangePreset; label: string }[] = [
-    { id: '7d', label: t('insights.range.last7Days', 'Last 7 days') },
-    { id: '30d', label: t('insights.range.last30Days', 'Last 30 days') },
-    { id: '90d', label: t('insights.range.last90Days', 'Last 90 days') },
-    { id: 'custom', label: t('insights.range.custom', 'Custom range') },
+    { id: '7d', label: 'Last 7 days' },
+    { id: '30d', label: 'Last 30 days' },
+    { id: '90d', label: 'Last 90 days' },
+    { id: 'custom', label: 'Custom range' },
   ];
 
   const handleApplyCustom = (e: React.FormEvent) => {
     e.preventDefault();
     if (customStart && customEnd) {
       onChangePreset('custom', { startDate: customStart, endDate: customEnd });
-      setStatus(
-        t('insights.range.applied', 'Custom range applied: {start} to {end}.', {
-          start: formatDate(customStart),
-          end: formatDate(customEnd),
-        }),
-      );
+      setStatus(`Custom range applied: ${formatDate(customStart)} to ${formatDate(customEnd)}.`);
     } else {
-      setStatus(t('insights.range.chooseBoth', 'Choose both a start and an end date, then apply.'));
+      setStatus('Choose both a start and an end date, then apply.');
     }
   };
 
   return (
-    <div className={styles.rangeSelector} role="group" aria-label={t('insights.range.label', 'Date range selector')}>
+    <div className={styles.rangeSelector} role="group" aria-label="Date range selector">
       <fieldset className={styles.presetFieldset}>
-        <legend className="srOnly">{t('insights.range.reportingPeriod', 'Reporting period')}</legend>
+        <legend className="srOnly">Reporting period</legend>
         <div className={styles.presetGroup}>
           {presets.map((p) => (
             <button
@@ -68,29 +60,29 @@ export function DateRangeSelector({
       {currentPreset === 'custom' && (
         <form onSubmit={handleApplyCustom} className={styles.customInputs}>
           <fieldset className={styles.customFieldset}>
-            <legend className="srOnly">{t('insights.range.customRange', 'Custom date range')}</legend>
+            <legend className="srOnly">Custom date range</legend>
             <div className={styles.customInputs}>
-              <DatePicker
+              <label htmlFor="custom-start-date" className={styles.srOnly}>Start date</label>
+              <input
                 id="custom-start-date"
-                label={t('insights.range.startDate', 'Start date')}
-                hideLabel
+                type="date"
+                className={styles.dateInput}
                 value={customStart}
-                onChange={setCustomStart}
-                max={customEnd || undefined}
+                onChange={(e) => setCustomStart(e.target.value)}
                 required
               />
-              <span aria-hidden="true">{t('insights.range.to', 'to')}</span>
-              <DatePicker
+              <span aria-hidden="true">to</span>
+              <label htmlFor="custom-end-date" className={styles.srOnly}>End date</label>
+              <input
                 id="custom-end-date"
-                label={t('insights.range.endDate', 'End date')}
-                hideLabel
+                type="date"
+                className={styles.dateInput}
                 value={customEnd}
-                onChange={setCustomEnd}
-                min={customStart || undefined}
+                onChange={(e) => setCustomEnd(e.target.value)}
                 required
               />
               <button type="submit" className={styles.presetButton}>
-                {t('insights.range.apply', 'Apply')}
+                Apply
               </button>
             </div>
           </fieldset>

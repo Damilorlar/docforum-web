@@ -7,14 +7,10 @@ import { EmptyState } from '../../../components/states/EmptyState';
 import { InlineError } from '../../../components/states/InlineError';
 import { queryErrorMessage } from '../../../components/states/QueryState';
 import { Skeleton } from '../../../components/states/Skeleton';
-import { useT } from '../../../i18n/useT';
 import type { AbnormalResult } from '../../../types/models';
-import { ZonedTime } from '../../../i18n/components/ZonedTime';
 import styles from './AbnormalResultsInbox.module.css';
-import { paths } from '../../../routes/paths';
 
 export function AbnormalResultsInbox() {
-  const t = useT();
   const { data: results = [], isLoading, error, refetch } = usePendingAbnormalResults();
   const acknowledgeMutation = useAcknowledgeAbnormalResult();
   const navigate = useNavigate();
@@ -46,11 +42,11 @@ export function AbnormalResultsInbox() {
     setAcknowledgeOpen(null);
   };
 
-  if (isLoading) return <Skeleton lines={4} height="1.5rem" label={t('results.inbox.loading', 'Loading results')} />;
+  if (isLoading) return <Skeleton lines={4} height="1.5rem" label="Loading results" />;
   if (error) {
     return (
       <InlineError
-        title={t('results.inbox.loadFailed', "Results couldn't be loaded")}
+        title="Results couldn't be loaded"
         message={queryErrorMessage(error)}
         onRetry={() => void refetch()}
       />
@@ -63,14 +59,10 @@ export function AbnormalResultsInbox() {
   return (
     <section className={styles.panel}>
       <header className={styles.panelHeader}>
-        <h2>{t('results.inbox.title', 'Results needing review')}</h2>
+        <h2>Results needing review</h2>
         {totalCount > 0 && (
           <span className={styles.badge}>
-            {t(
-              'results.inbox.counts',
-              '{critical, plural, one {# critical} other {# critical}}, {total, plural, one {# total} other {# total}}',
-              { critical: criticalCount, total: totalCount },
-            )}
+            {criticalCount} critical, {totalCount} total
           </span>
         )}
       </header>
@@ -78,29 +70,22 @@ export function AbnormalResultsInbox() {
       {acknowledgeOpen && (
         <div className={styles.acknowledgeModal}>
           <div className={styles.acknowledgeModalContent}>
-            <h3>
-              {t('results.inbox.acknowledgeTitle', 'Acknowledge result for {name}', {
-                name: acknowledgeOpen.patientName,
-              })}
-            </h3>
+            <h3>Acknowledge result for {acknowledgeOpen.patientName}</h3>
             <textarea
               value={acknowledgeNote}
               onChange={(e) => setAcknowledgeNote(e.target.value)}
-              placeholder={t(
-                'results.inbox.notePlaceholder',
-                'Optional note (e.g., "Called patient, will follow up tomorrow")',
-              )}
+              placeholder={'Optional note (e.g., "Called patient, will follow up tomorrow")'}
               className={styles.acknowledgeNote}
             />
             <div className={styles.acknowledgeActions}>
               <Button variant="secondary" onClick={handleAcknowledgeCancel}>
-                {t('common.cancel', 'Cancel')}
+                Cancel
               </Button>
               <Button
                 onClick={handleAcknowledgeSubmit}
                 loading={acknowledgeMutation.isPending}
               >
-                {t('results.inbox.acknowledge', 'Acknowledge')}
+                Acknowledge
               </Button>
             </div>
           </div>
@@ -109,23 +94,20 @@ export function AbnormalResultsInbox() {
 
       {sortedResults.length === 0 && !acknowledgeOpen ? (
         <EmptyState
-          title={t('results.inbox.empty', 'No results awaiting review')}
-          description={t(
-            'results.inbox.emptyDescription',
-            'Abnormal and critical results appear here as soon as docforum-core issues them, newest first.',
-          )}
-          action={{ label: t('results.inbox.refresh', 'Refresh inbox'), onClick: () => void refetch() }}
+          title="No results awaiting review"
+          description="Abnormal and critical results appear here as soon as docforum-core issues them, newest first."
+          action={{ label: 'Refresh inbox', onClick: () => void refetch() }}
         />
       ) : (
         <div className={styles.tableWrapper}>
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>{t('results.inbox.col.patient', 'Patient')}</th>
-                <th>{t('results.inbox.col.test', 'Test')}</th>
-                <th>{t('results.inbox.col.value', 'Value')}</th>
-                <th>{t('results.inbox.col.issued', 'Issued')}</th>
-                <th className={styles.actionsCol}>{t('results.inbox.col.action', 'Action')}</th>
+                <th>Patient</th>
+                <th>Test</th>
+                <th>Value</th>
+                <th>Issued</th>
+                <th className={styles.actionsCol}>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -138,7 +120,7 @@ export function AbnormalResultsInbox() {
                     <td>{result.testName}</td>
                     <td>{result.value}</td>
                     <td>
-                      <ZonedTime value={result.issuedAt} mode="date" />
+                      {new Date(result.issuedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                     </td>
                     <td className={styles.actionsCol}>
                       <Button
@@ -146,17 +128,15 @@ export function AbnormalResultsInbox() {
                         disabled={isPendingAcknowledge}
                         loading={isPendingAcknowledge}
                       >
-                        {t('results.inbox.acknowledge', 'Acknowledge')}
+                        Acknowledge
                       </Button>
                       {threadId && (
                         <Button
                           variant="secondary"
-                          aria-label={t('results.inbox.messageAria', 'Message {patient}', {
-                            patient: result.patientName,
-                          })}
-                          onClick={() => navigate(paths.doctor.message(threadId))}
+                          aria-label={`Message ${result.patientName}`}
+                          onClick={() => navigate(`/doctor/messages/${threadId}`)}
                         >
-                          {t('results.inbox.messagePatient', 'Message patient')}
+                          Message patient
                         </Button>
                       )}
                     </td>

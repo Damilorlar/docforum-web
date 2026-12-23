@@ -6,7 +6,7 @@ export function AdminVerificationPage() {
   return (
     <div className={styles.page}>
       <Link to="/admin" className={styles.backLink}>
-        ← Back to the operations overview
+        ← Back to payments console
       </Link>
       <SpecialtyClaimsConsole />
     </div>

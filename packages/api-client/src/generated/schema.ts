@@ -25,8 +25,6 @@ export interface components {
     "id": string;
     "email": string;
     "role": components["schemas"]["Role"];
-    "locale"?: (string) | null;
-    "emailVerifiedAt"?: (string) | null;
     "createdAt": string;
     "updatedAt": string;
   };
@@ -34,41 +32,6 @@ export interface components {
   "AuthSession": {
     "user": components["schemas"]["User"];
     "accessToken": string;
-  };
-
-  "LoginResult": { [key: string]: unknown };
-
-  "MfaRequiredResponse": {
-    "mfaRequired": true;
-    "mfaToken": string;
-  };
-
-  "EnrollmentRequiredResponse": {
-    "enrollmentRequired": true;
-    "enrollmentToken": string;
-  };
-
-  "TwoFactorVerifyInput": {
-    "mfaToken": string;
-    "code": string;
-  };
-
-  "TwoFactorCodeInput": {
-    "code": string;
-  };
-
-  "TwoFactorSetup": {
-    "secret": string;
-    "otpauthUri": string;
-  };
-
-  "TwoFactorEnableResult": {
-    "recoveryCodes": Array<string>;
-  };
-
-  "TwoFactorStatus": {
-    "enabled": boolean;
-    "unusedRecoveryCodes": number;
   };
 
   "SignupInput": {
@@ -183,21 +146,19 @@ export interface components {
 
   "DataExport": {
     "id": string;
+    "patientProfileId": string;
     "status": components["schemas"]["DataExportStatus"];
-    "schemaVersion": number;
-    "createdAt": string;
-    "startedAt"?: (string) | null;
-    "generatedAt"?: (string) | null;
+    "requestedAt": string;
+    "readyAt"?: (string) | null;
     "expiresAt"?: (string) | null;
-    "sizeBytes"?: (number) | null;
-    "failure"?: components["schemas"]["DataExportFailure"];
+    "fileSizeBytes"?: (number) | null;
     "downloadUrl"?: (string) | null;
+    "errorMessage"?: (string) | null;
   };
 
-  "DataExportFailure": ({
-    "code": string;
-    "section"?: (string) | null;
-  }) | null;
+  "RequestDataExportInput": {
+    "password": string;
+  };
 
   "DeleteAccountInput": {
     "password": string;
@@ -497,50 +458,7 @@ export interface paths {
     post: {
       requestBody: { content: { "application/json": components["schemas"]["LoginInput"] } };
       responses: {
-          200: { content: { "application/json": components["schemas"]["LoginResult"] } };
-      };
-    };
-  };
-
-  "/auth/2fa/verify": {
-    post: {
-      requestBody: { content: { "application/json": components["schemas"]["TwoFactorVerifyInput"] } };
-      responses: {
           200: { content: { "application/json": components["schemas"]["AuthSession"] } };
-      };
-    };
-  };
-
-  "/auth/2fa/setup": {
-    post: {
-      responses: {
-          200: { content: { "application/json": components["schemas"]["TwoFactorSetup"] } };
-      };
-    };
-  };
-
-  "/auth/2fa/enable": {
-    post: {
-      requestBody: { content: { "application/json": components["schemas"]["TwoFactorCodeInput"] } };
-      responses: {
-          200: { content: { "application/json": components["schemas"]["TwoFactorEnableResult"] } };
-      };
-    };
-  };
-
-  "/auth/2fa/status": {
-    get: {
-      responses: {
-          200: { content: { "application/json": components["schemas"]["TwoFactorStatus"] } };
-      };
-    };
-  };
-
-  "/auth/2fa/disable": {
-    post: {
-      requestBody: { content: { "application/json": components["schemas"]["TwoFactorCodeInput"] } };
-      responses: {
-
       };
     };
   };
@@ -562,23 +480,21 @@ export interface paths {
     };
   };
 
-  "/patients/me/export": {
+  "/account/data-export": {
+    get: {
+      responses: {
+          200: { content: { "application/json": (components["schemas"]["DataExport"]) | null } };
+      };
+    };
     post: {
+      requestBody: { content: { "application/json": components["schemas"]["RequestDataExportInput"] } };
       responses: {
           202: { content: { "application/json": components["schemas"]["DataExport"] } };
       };
     };
   };
 
-  "/patients/me/export/{exportId}": {
-    get: {
-      responses: {
-          200: { content: { "application/json": components["schemas"]["DataExport"] } };
-      };
-    };
-  };
-
-  "/patients/me/export/{exportId}/download": {
+  "/account/data-export/{exportId}/download": {
     get: {
       responses: {
           200: { content: { "application/json": string } };
@@ -755,7 +671,7 @@ export interface paths {
     };
   };
 
-  "/appointments/doctor/today": {
+  "/doctor/appointments/today": {
     get: {
       responses: {
           200: { content: { "application/json": Array<components["schemas"]["Appointment"]> } };
@@ -772,7 +688,7 @@ export interface paths {
   };
 
   "/appointments/{appointmentId}/start": {
-    patch: {
+    post: {
       responses: {
           200: { content: { "application/json": components["schemas"]["Appointment"] } };
       };
@@ -780,7 +696,7 @@ export interface paths {
   };
 
   "/appointments/{appointmentId}/complete": {
-    patch: {
+    post: {
       responses: {
           200: { content: { "application/json": components["schemas"]["Appointment"] } };
       };
@@ -860,43 +776,6 @@ export interface paths {
       requestBody: { content: { "application/json": components["schemas"]["LinkWalletInput"] } };
       responses: {
           200: { content: { "application/json": components["schemas"]["WalletLink"] } };
-      };
-    };
-  };
-
-  "/pharmacy-orders/fulfillments": {
-    post: {
-      requestBody: { content: { "application/json": {
-        "orderType": "prescription";
-        "orderId": string;
-        "facilityId": string;
-        "orderItemIds"?: Array<string>;
-      } } };
-      responses: {
-          200: { content: { "application/json": { [key: string]: unknown } } };
-      };
-    };
-  };
-
-  "/consultations/{consultationId}/referrals": {
-    post: {
-      requestBody: { content: { "application/json": {
-        "targets": Array<{
-          "targetDoctorId"?: string;
-          "targetSpecialtyId"?: string;
-          "snapshotNotes"?: string;
-        }>;
-      } } };
-      responses: {
-          201: { content: { "application/json": Array<{ [key: string]: unknown }> } };
-      };
-    };
-  };
-
-  "/orders/lab-orders/{id}/result": {
-    post: {
-      responses: {
-          200: { content: { "application/json": { [key: string]: unknown } } };
       };
     };
   };

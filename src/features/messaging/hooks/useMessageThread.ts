@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as messagingService from '../../../services/messaging-service';
 import { useAuthStore } from '../../../store/auth-store';
-import { onlinePollingInterval } from '../../../query-client';
 import type { MessagePage, SendMessageInput } from '../../../types/models';
 
 export function messagesKey(threadId: string) {
@@ -28,7 +27,7 @@ export function useMessages(threadId: string | undefined) {
     // Fallback for when the notification stream is unavailable: poll while
     // the thread is visible (React Query pauses interval refetches in a
     // hidden tab). The stream still delivers the instant update.
-    refetchInterval: onlinePollingInterval(30_000),
+    refetchInterval: 30_000,
   });
 }
 

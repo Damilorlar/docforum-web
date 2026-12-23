@@ -1,7 +1,6 @@
 import { useId } from 'react';
 import { Button } from '../../../components/Button';
-import { useOptionalT } from '../../../i18n/useOptionalT';
-import { jobHealth, jobHealthDisplay, overdueBy } from '../status';
+import { JOB_HEALTH, jobHealth, overdueBy } from '../status';
 import { StatusPill } from './StatusPill';
 import { TimeAgo } from './TimeAgo';
 import type { BackgroundJob } from '../../../types/models';
@@ -14,14 +13,11 @@ interface JobCardProps {
 }
 
 function NextRun({ job, now }: { job: BackgroundJob; now: number }) {
-  const t = useOptionalT().t;
-  if (!job.nextRunAt) {
-    return <>{job.running ? t('adminSystem.job.afterCurrentRun', 'After the current run') : t('adminSystem.job.notScheduled', 'Not scheduled')}</>;
-  }
+  if (!job.nextRunAt) return <>{job.running ? 'After the current run' : 'Not scheduled'}</>;
   if (overdueBy(job, now) > 0) {
     return (
       <span className={styles.overdue}>
-        {t('adminSystem.job.wasDue', 'was due')} <TimeAgo iso={job.nextRunAt} now={now} />
+        was due <TimeAgo iso={job.nextRunAt} now={now} />
       </span>
     );
   }
@@ -29,9 +25,8 @@ function NextRun({ job, now }: { job: BackgroundJob; now: number }) {
 }
 
 export function JobCard({ job, now, onRunNow }: JobCardProps) {
-  const t = useOptionalT().t;
   const nameId = useId();
-  const health = jobHealthDisplay(jobHealth(job, now), t);
+  const health = JOB_HEALTH[jobHealth(job, now)];
   const success = job.lastSuccess;
   const failure = job.lastFailure;
 
@@ -49,32 +44,30 @@ export function JobCard({ job, now, onRunNow }: JobCardProps) {
 
       <dl className={styles.facts}>
         <div>
-          <dt>{t('adminSystem.job.lastSuccess', 'Last success')}</dt>
+          <dt>Last success</dt>
           <dd>
             {success ? (
               <>
                 <TimeAgo iso={success.startedAt} now={now} />
                 {success.itemsProcessed !== null && (
                   <span className={styles.factNote}>
-                    {t('adminSystem.job.itemsProcessed', '{count, plural, one {# item} other {# items}} processed', {
-                      count: success.itemsProcessed,
-                    })}
+                    {success.itemsProcessed} {success.itemsProcessed === 1 ? 'item' : 'items'} processed
                   </span>
                 )}
               </>
             ) : (
-              t('adminSystem.job.never', 'Never')
+              'Never'
             )}
           </dd>
         </div>
         <div>
-          <dt>{t('adminSystem.job.lastFailure', 'Last failure')}</dt>
+          <dt>Last failure</dt>
           <dd className={failure ? styles.failureFact : undefined}>
-            {failure ? <TimeAgo iso={failure.startedAt} now={now} /> : t('adminSystem.job.noneRecorded', 'None recorded')}
+            {failure ? <TimeAgo iso={failure.startedAt} now={now} /> : 'None recorded'}
           </dd>
         </div>
         <div>
-          <dt>{t('adminSystem.job.nextRun', 'Next run')}</dt>
+          <dt>Next run</dt>
           <dd>
             <NextRun job={job} now={now} />
           </dd>
@@ -88,7 +81,7 @@ export function JobCard({ job, now, onRunNow }: JobCardProps) {
           disabled={job.running}
           aria-describedby={nameId}
         >
-          {job.running ? t('adminSystem.job.running', 'Running…') : t('adminSystem.job.runNow', 'Run now')}
+          {job.running ? 'Running…' : 'Run now'}
         </Button>
       </div>
     </article>

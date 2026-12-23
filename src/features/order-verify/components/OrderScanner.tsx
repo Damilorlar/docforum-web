@@ -1,6 +1,5 @@
 import { useCameraQrScanner } from '../hooks/useCameraQrScanner';
 import { Button } from '../../../components/Button';
-import { useT } from '../../../i18n/useT';
 import styles from './OrderVerify.module.css';
 
 interface OrderScannerProps {
@@ -10,7 +9,6 @@ interface OrderScannerProps {
 }
 
 export function OrderScanner({ onScan, onSwitchToManual, isVerifying = false }: OrderScannerProps) {
-  const t = useT();
   const {
     videoRef,
     cameraStatus,
@@ -32,12 +30,12 @@ export function OrderScanner({ onScan, onSwitchToManual, isVerifying = false }: 
             cameraStatus === 'denied' || cameraStatus === 'error' ? styles.alertError : styles.alertWarning
           }`}
         >
-          <strong>{t('orderVerify.scanner.noticeTitle', 'Camera Access Notice')}</strong>
+          <strong>Camera Access Notice</strong>
           <span>{errorMessage}</span>
           {cameraStatus === 'denied' && (
             <div style={{ marginTop: 'var(--space-2)' }}>
               <Button variant="secondary" onClick={onSwitchToManual}>
-                {t('orderVerify.scanner.switchManual', 'Switch to manual entry')}
+                Switch to manual entry
               </Button>
             </div>
           )}
@@ -50,7 +48,7 @@ export function OrderScanner({ onScan, onSwitchToManual, isVerifying = false }: 
           className={styles.videoFeed}
           playsInline
           muted
-          aria-label={t('orderVerify.scanner.viewfinderLabel', 'Order QR camera viewfinder')}
+          aria-label="Order QR camera viewfinder"
         />
         {isScanning && (
           <div className={styles.reticle} aria-hidden="true">
@@ -62,15 +60,15 @@ export function OrderScanner({ onScan, onSwitchToManual, isVerifying = false }: 
       <div className={styles.scannerControls}>
         {isScanning ? (
           <Button variant="secondary" onClick={stopCamera}>
-            {t('orderVerify.scanner.pauseCamera', 'Pause camera')}
+            Pause camera
           </Button>
         ) : (
           <Button variant="secondary" onClick={startCamera}>
-            {t('orderVerify.scanner.resumeCamera', 'Resume camera')}
+            Resume camera
           </Button>
         )}
         <Button variant="secondary" onClick={onSwitchToManual}>
-          {t('orderVerify.scanner.manualEntry', 'Manual code entry')}
+          Manual code entry
         </Button>
       </div>
     </div>

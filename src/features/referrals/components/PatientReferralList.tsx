@@ -9,65 +9,30 @@ import { queryErrorMessage } from '../../../components/states/QueryState';
 import { Skeleton } from '../../../components/states/Skeleton';
 import { useErrorMessage } from '../../../hooks/useErrorText';
 import { ApiError } from '../../../services/api-client';
-import type {
-  AcceptReferralResult,
-  PatientReferral,
-  PatientReferralConsultationGroup,
-  PatientReferralList,
-} from '../../../types/models';
-import { paths } from '../../../routes/paths';
-import { PATIENT_REFERRAL_STATUS_LABEL as STATUS_LABEL } from '../patient-referral-status';
+import type { AcceptReferralResult, PatientReferral, ReferralStatus } from '../../../types/models';
 import {
   useAcceptReferral,
   useDeclineReferral,
   usePatientReferrals,
 } from '../hooks/usePatientReferrals';
-import { useOpenSlots } from '../../appointments/hooks/useAppointments';
-import { selectableSlots } from '../../appointments/slots';
-import { SlotPicker } from '../../appointments/components/SlotPicker';
 import styles from './PatientReferralList.module.css';
-import { formatInstant } from '../../../i18n/format';
+
+const STATUS_LABEL: Record<ReferralStatus, string> = {
+  pending: 'Waiting for your answer',
+  accepted: 'Accepted — appointment booked',
+  declined: 'Declined',
+  completed: 'Completed',
+  expired: 'Expired',
+};
 
 function formatAppointment(value: string): string {
-  return formatInstant(value, {
+  return new Date(value).toLocaleString(undefined, {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
   });
-}
-
-function formatVisitDate(value: string): string {
-  return formatInstant(value, { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-/** `groupedByConsultation` is the real grouping; fall back to grouping the
- * flat list by `sourceConsultationId` so a response without it still renders
- * one group per visit. */
-function visitGroups(data: PatientReferralList): PatientReferralConsultationGroup[] {
-  if (data.groupedByConsultation?.length) return data.groupedByConsultation;
-  const groups: PatientReferralConsultationGroup[] = [];
-  const byId = new Map<string, PatientReferralConsultationGroup>();
-  for (const referral of data.referrals) {
-    const existing = byId.get(referral.sourceConsultationId);
-    if (existing) {
-      existing.referrals.push(referral);
-      continue;
-    }
-    const group: PatientReferralConsultationGroup = {
-      sourceConsultationId: referral.sourceConsultationId,
-      referrals: [referral],
-    };
-    byId.set(referral.sourceConsultationId, group);
-    groups.push(group);
-  }
-  return groups;
-}
-
-function groupDate(group: PatientReferralConsultationGroup): string | null {
-  const first = group.referrals[0]?.createdAt;
-  return first ? formatVisitDate(first) : null;
 }
 
 function AppointmentCreatedPanel({ result }: { result: AcceptReferralResult }) {
@@ -111,15 +76,12 @@ function ReferralCard({
   onDecline: (referral: PatientReferral) => void;
 }) {
   const isPending = referral.status === 'pending';
-  const awaitingSpecialist = isPending && !referral.targetDoctorId;
 
   return (
     <li className={styles.card}>
       <div className={styles.cardHeader}>
         <div>
-          <h4 className={styles.specialty}>
-            <Link to={paths.patient.referral(referral.id)}>{referral.targetSpecialty.name}</Link>
-          </h4>
+          <h3 className={styles.specialty}>{referral.targetSpecialty.name}</h3>
           <p className={styles.referrer}>
             Referred by {referral.referringDoctor.fullName}
           </p>
@@ -141,25 +103,18 @@ function ReferralCard({
         </p>
       )}
 
-      {awaitingSpecialist && (
-        <p className={styles.detail}>
-          We’re finding a specialist for this referral. You’ll be able to choose a time once one is
-          assigned.
-        </p>
-      )}
-
       {isPending ? (
         <div className={styles.actions}>
-          {!awaitingSpecialist && (
-            <Button onClick={() => onAccept(referral)}>Accept and book appointment</Button>
-          )}
+          <Button onClick={() => onAccept(referral)}>
+            Accept and book appointment
+          </Button>
           <Button variant="secondary" onClick={() => onDecline(referral)}>
             Decline
           </Button>
         </div>
       ) : (
-        <Link className={styles.cardLink} to={paths.patient.referral(referral.id)}>
-          See what happened to this referral
+        <Link className={styles.cardLink} to="/patient/referrals">
+          {referral.appointment ? 'View appointment details' : 'No action needed'}
         </Link>
       )}
     </li>
@@ -167,15 +122,12 @@ function ReferralCard({
 }
 
 /**
- * Patient-facing referral screen (issue #4, PRD OQ-3; real routes since
- * #498). A referral is never auto-booked: accepting opens a slot picker for
- * the target doctor (the real `GET /availability/doctors/:id/slots`), the
- * patient picks a time, and `POST /referrals/:id/accept` books that slot in
- * the same transaction. Referrals are grouped by the visit that produced them
- * (`groupedByConsultation`) so one consultation with several referrals is
- * shown together. A specialty-only referral with no target doctor yet cannot
- * be accepted — it says a specialist is being found instead of showing an
- * empty picker.
+ * Patient-facing referral screen (issue #4, PRD OQ-3). A referral is never
+ * auto-booked: the patient sees it, and only accepting creates the
+ * appointment. Accepting is confirmed in advance ("this books an
+ * appointment") and confirmed again afterwards ("an appointment was
+ * created", with its date and a link), so the value prop — no re-entering
+ * intake — is visible rather than implied by a status pill.
  */
 export function PatientReferralList() {
   const query = usePatientReferrals();
@@ -183,14 +135,11 @@ export function PatientReferralList() {
   const declineMutation = useDeclineReferral();
   const errorMessage = useErrorMessage();
 
-  const [accepting, setAccepting] = useState<PatientReferral | null>(null);
-  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
-  const [confirmDecline, setConfirmDecline] = useState<PatientReferral | null>(null);
+  const [confirm, setConfirm] = useState<{ action: 'accept' | 'decline'; referral: PatientReferral } | null>(
+    null,
+  );
   const [accepted, setAccepted] = useState<AcceptReferralResult | null>(null);
   const [declined, setDeclined] = useState(false);
-
-  const slotsQuery = useOpenSlots(accepting?.targetDoctorId ?? undefined);
-  const slots = selectableSlots(slotsQuery.data ?? [], { now: new Date() });
 
   if (query.isPending) {
     return <Skeleton lines={4} label="Loading your referrals" />;
@@ -206,21 +155,9 @@ export function PatientReferralList() {
     );
   }
 
-  const data = query.data;
-  const referrals = data.referrals ?? [];
-  const groups = visitGroups(data);
-  const pendingGroups = groups
-    .map((group) => ({
-      ...group,
-      referrals: group.referrals.filter((referral) => referral.status === 'pending'),
-    }))
-    .filter((group) => group.referrals.length > 0);
-  const answeredGroups = groups
-    .map((group) => ({
-      ...group,
-      referrals: group.referrals.filter((referral) => referral.status !== 'pending'),
-    }))
-    .filter((group) => group.referrals.length > 0);
+  const referrals = query.data?.items ?? [];
+  const pending = referrals.filter((referral) => referral.status === 'pending');
+  const answered = referrals.filter((referral) => referral.status !== 'pending');
 
   if (referrals.length === 0) {
     return (
@@ -232,115 +169,42 @@ export function PatientReferralList() {
     );
   }
 
-  function openAccept(referral: PatientReferral) {
+  const confirmIsAccept = confirm?.action === 'accept';
+  const activeMutation = confirmIsAccept ? acceptMutation : declineMutation;
+
+  function closeConfirm() {
+    setConfirm(null);
     acceptMutation.reset();
     declineMutation.reset();
-    setConfirmDecline(null);
-    setAccepted(null);
-    setDeclined(false);
-    setSelectedSlotId(null);
-    setAccepting(referral);
   }
 
-  function openDecline(referral: PatientReferral) {
-    acceptMutation.reset();
-    declineMutation.reset();
-    setAccepting(null);
-    setSelectedSlotId(null);
-    setConfirmDecline(referral);
-  }
+  function handleConfirm() {
+    if (!confirm) return;
+    const { action, referral } = confirm;
 
-  function closeAccept() {
-    setAccepting(null);
-    setSelectedSlotId(null);
-    acceptMutation.reset();
-  }
-
-  function closeDecline() {
-    setConfirmDecline(null);
-    declineMutation.reset();
-  }
-
-  function handleAcceptConfirm() {
-    if (!accepting || !selectedSlotId) return;
-    acceptMutation.mutate(
-      { referralId: accepting.id, availabilitySlotId: selectedSlotId },
-      {
+    if (action === 'accept') {
+      acceptMutation.mutate(referral.id, {
         onSuccess: (result) => {
-          setAccepting(null);
-          setSelectedSlotId(null);
+          setConfirm(null);
           setAccepted(result);
           setDeclined(false);
         },
-        onError: (error) => {
-          if (error instanceof ApiError && error.status === 409) {
-            // The slot went to someone else, or the referral was already
-            // answered: clear the choice and refresh both lists.
-            setSelectedSlotId(null);
-            void slotsQuery.refetch();
-            void query.refetch();
-          }
-        },
-      },
-    );
-  }
+      });
+      return;
+    }
 
-  function handleDeclineConfirm() {
-    if (!confirmDecline) return;
-    declineMutation.mutate(confirmDecline.id, {
+    declineMutation.mutate(referral.id, {
       onSuccess: () => {
-        setConfirmDecline(null);
+        setConfirm(null);
         setDeclined(true);
         setAccepted(null);
       },
     });
   }
 
-  const acceptError = acceptMutation.error;
-  const acceptConflict =
-    acceptError instanceof ApiError && acceptError.status === 409;
-  const acceptSlotTaken =
-    acceptConflict && acceptError instanceof ApiError && acceptError.code === 'SLOT_TAKEN';
-  const acceptErrorMessage = acceptError
-    ? acceptSlotTaken
-      ? 'That time was just booked by someone else. Pick another time.'
-      : acceptConflict
-        ? 'Someone already answered this referral. Close this and refresh to see its current state.'
-        : errorMessage(acceptError)
-    : null;
-
-  const declineError = declineMutation.error;
-  const declineConflict =
-    declineError instanceof ApiError &&
-    (declineError.status === 409 || declineError.status === 404);
-  const declineErrorMessage = declineError
-    ? declineConflict
-      ? 'Someone already answered this referral. Close this and refresh to see its current state.'
-      : errorMessage(declineError)
-    : null;
-
-  function renderGroups(groupsToRender: PatientReferralConsultationGroup[]) {
-    return groupsToRender.map((group) => {
-      const date = groupDate(group);
-      return (
-        <div key={group.sourceConsultationId} className={styles.visit}>
-          <h3 className={styles.visitHeading}>
-            {date ? `From your visit on ${date}` : 'From one of your visits'}
-          </h3>
-          <ul className={styles.list}>
-            {group.referrals.map((referral) => (
-              <ReferralCard
-                key={referral.id}
-                referral={referral}
-                onAccept={openAccept}
-                onDecline={openDecline}
-              />
-            ))}
-          </ul>
-        </div>
-      );
-    });
-  }
+  const conflict =
+    activeMutation.error instanceof ApiError &&
+    (activeMutation.error.status === 409 || activeMutation.error.status === 404);
 
   return (
     <div className={styles.root}>
@@ -353,114 +217,90 @@ export function PatientReferralList() {
         </p>
       )}
 
-      {pendingGroups.length > 0 && (
+      {pending.length > 0 && (
         <section aria-labelledby="pending-referrals">
           <h2 id="pending-referrals" className={styles.heading}>
             Waiting for your answer
           </h2>
-          {renderGroups(pendingGroups)}
+          <ul className={styles.list}>
+            {pending.map((referral) => (
+              <ReferralCard
+                key={referral.id}
+                referral={referral}
+                onAccept={(item) => {
+                  acceptMutation.reset();
+                  declineMutation.reset();
+                  setAccepted(null);
+                  setDeclined(false);
+                  setConfirm({ action: 'accept', referral: item });
+                }}
+                onDecline={(item) => {
+                  acceptMutation.reset();
+                  declineMutation.reset();
+                  setConfirm({ action: 'decline', referral: item });
+                }}
+              />
+            ))}
+          </ul>
         </section>
       )}
 
-      {answeredGroups.length > 0 && (
+      {answered.length > 0 && (
         <section aria-labelledby="answered-referrals">
           <h2 id="answered-referrals" className={styles.heading}>
             Already answered
           </h2>
-          {renderGroups(answeredGroups)}
+          <ul className={styles.list}>
+            {answered.map((referral) => (
+              <ReferralCard
+                key={referral.id}
+                referral={referral}
+                onAccept={() => undefined}
+                onDecline={() => undefined}
+              />
+            ))}
+          </ul>
         </section>
       )}
 
       <Dialog
-        open={accepting !== null}
-        onClose={closeAccept}
-        labelledBy="referral-accept-heading"
-        describedBy="referral-accept-body"
-        overlayClassName={styles.overlay}
-        panelClassName={styles.dialog}
-      >
-        {accepting && (
-          <>
-            <h2 id="referral-accept-heading" className={styles.dialogHeading}>
-              Accept the referral to {accepting.targetSpecialty.name}?
-            </h2>
-            <p id="referral-accept-body" className={styles.dialogBody}>
-              {accepting.targetDoctor
-                ? `Choose a time with ${accepting.targetDoctor.fullName}. Accepting books that appointment for you — your referral details and intake go with it, so you won’t have to enter them again.`
-                : 'Choose a time with the specialist. Accepting books that appointment for you.'}
-            </p>
-
-            {slotsQuery.isError ? (
-              <InlineError
-                title="Times could not be loaded"
-                message="Try again to check this doctor's availability."
-                onRetry={() => void slotsQuery.refetch()}
-              />
-            ) : (
-              <SlotPicker
-                slots={slots}
-                selectedSlotId={selectedSlotId}
-                onSelect={(slotId) => {
-                  setSelectedSlotId(slotId);
-                  acceptMutation.reset();
-                }}
-                isLoading={slotsQuery.isLoading || slotsQuery.isFetching}
-                disabled={acceptMutation.isPending}
-                emptyMessage="No open times with this specialist right now. New times show up as soon as the doctor adds them."
-              />
-            )}
-
-            <FormError message={acceptErrorMessage} />
-
-            <div className={styles.dialogActions}>
-              <Button
-                onClick={handleAcceptConfirm}
-                loading={acceptMutation.isPending}
-                disabled={!selectedSlotId || slotsQuery.isLoading}
-              >
-                Accept and book appointment
-              </Button>
-              <Button variant="secondary" onClick={closeAccept} disabled={acceptMutation.isPending}>
-                Cancel
-              </Button>
-            </div>
-          </>
-        )}
-      </Dialog>
-
-      <Dialog
-        open={confirmDecline !== null}
-        onClose={closeDecline}
+        open={confirm !== null}
+        onClose={closeConfirm}
         labelledBy="referral-confirm-heading"
         describedBy="referral-confirm-body"
         overlayClassName={styles.overlay}
         panelClassName={styles.dialog}
       >
-        {confirmDecline && (
+        {confirm && (
           <>
             <h2 id="referral-confirm-heading" className={styles.dialogHeading}>
-              Decline the referral to {confirmDecline.targetSpecialty.name}?
+              {confirmIsAccept
+                ? `Accept the referral to ${confirm.referral.targetSpecialty.name}?`
+                : `Decline the referral to ${confirm.referral.targetSpecialty.name}?`}
             </h2>
             <p id="referral-confirm-body" className={styles.dialogBody}>
-              Declining closes this referral. No appointment is booked, and your doctor will be told.
-              You can ask them for a new referral later.
+              {confirmIsAccept
+                ? 'Accepting books an appointment with the specialist for you. Your referral details and intake go with it, so you won’t have to enter them again. You’ll see the appointment date next.'
+                : 'Declining closes this referral. No appointment is booked, and your doctor will be told. You can ask them for a new referral later.'}
             </p>
 
-            <FormError message={declineErrorMessage} />
+            <FormError
+              message={
+                conflict
+                  ? 'Someone already answered this referral. Close this and refresh to see its current state.'
+                  : errorMessage(activeMutation.error)
+              }
+            />
 
             <div className={styles.dialogActions}>
               <Button
-                onClick={handleDeclineConfirm}
-                loading={declineMutation.isPending}
-                variant="danger"
+                onClick={handleConfirm}
+                loading={activeMutation.isPending}
+                variant={confirmIsAccept ? 'primary' : 'danger'}
               >
-                Decline referral
+                {confirmIsAccept ? 'Accept and book appointment' : 'Decline referral'}
               </Button>
-              <Button
-                variant="secondary"
-                onClick={closeDecline}
-                disabled={declineMutation.isPending}
-              >
+              <Button variant="secondary" onClick={closeConfirm} disabled={activeMutation.isPending}>
                 Cancel
               </Button>
             </div>

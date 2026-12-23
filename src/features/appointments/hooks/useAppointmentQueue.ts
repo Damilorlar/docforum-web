@@ -4,7 +4,6 @@ import * as appointmentsService from '../../../services/appointments-service';
 import { useAuthStore } from '../../../store/auth-store';
 import { useBrowserNotification } from '../../../hooks/useBrowserNotification';
 import { appointmentKeys } from '../../../query-keys';
-import { onlinePollingInterval } from '../../../query-client';
 import { notificationBody, queueSignature, shouldNotify } from '../queue';
 import type { AppointmentQueue } from '../../../types/models';
 
@@ -23,10 +22,7 @@ export function useAppointmentQueue(appointmentId: string | undefined, poll: boo
     // the last component using the queue unmounts, and `gcTime: 0` means an
     // abandoned queue is dropped rather than kept warm for a later visit to
     // this page. Leaving the appointment page therefore stops live updates.
-    refetchInterval: (query) => {
-      if (!poll || query.state.data?.startedAt) return false;
-      return onlinePollingInterval(intervalMs)();
-    },
+    refetchInterval: poll ? intervalMs : false,
     refetchIntervalInBackground: false,
     gcTime: 0,
   });

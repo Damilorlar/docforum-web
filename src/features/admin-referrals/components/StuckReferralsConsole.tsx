@@ -4,18 +4,9 @@ import { Button } from '../../../components/Button';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { InlineError } from '../../../components/states/InlineError';
 import { Skeleton } from '../../../components/states/Skeleton';
-import { useOptionalT } from '../../../i18n/useOptionalT';
 import { useStuckReferrals } from '../hooks/useStuckReferrals';
 import { describeQueueError } from '../errors';
-import {
-  REASON_KEYS,
-  STUCK_AGES,
-  parseQueueSearch,
-  reasonLabel,
-  sortByAge,
-  stuckAgeLabel,
-  toQueueSearch,
-} from '../queue';
+import { REASONS, STUCK_AGES, parseQueueSearch, sortByAge, toQueueSearch } from '../queue';
 import { CancelReferralDialog } from './CancelReferralDialog';
 import { ReassignDialog } from './ReassignDialog';
 import { StuckReferralCard } from './StuckReferralCard';
@@ -33,6 +24,8 @@ interface Notice {
   referralId?: string;
 }
 
+const REASON_KEYS = Object.keys(REASONS) as StuckReferralReason[];
+
 function shortId(id: string): string {
   return id.length > 8 ? `${id.slice(0, 8)}…` : id;
 }
@@ -45,7 +38,6 @@ function shortId(id: string): string {
  * what's loaded, since docforum-core#68 doesn't define one.
  */
 export function StuckReferralsConsole() {
-  const t = useOptionalT().t;
   const titleId = useId();
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => parseQueueSearch(searchParams), [searchParams]);
@@ -76,53 +68,26 @@ export function StuckReferralsConsole() {
 
   let body;
   if (queue.isLoading) {
-    body = (
-      <Skeleton
-        lines={5}
-        height="2rem"
-        label={t('adminReferrals.loading', 'Loading stuck referrals')}
-      />
-    );
+    body = <Skeleton lines={5} height="2rem" label="Loading stuck referrals" />;
   } else if (queue.error) {
     body = (
       <InlineError
-        title={t('adminReferrals.loadErrorTitle', "The referral queue couldn't be loaded")}
-        message={describeQueueError(queue.error, t)}
+        title="The referral queue couldn't be loaded"
+        message={describeQueueError(queue.error)}
         onRetry={() => void queue.refetch()}
       />
     );
   } else if (visible.length === 0) {
-    const threshold = STUCK_AGES.find((age) => age.value === filters.olderThan)
-      ? stuckAgeLabel(filters.olderThan, t)
-      : null;
+    const threshold = STUCK_AGES.find((age) => age.value === filters.olderThan)?.label;
     body = (
       <EmptyState
         title={
           loaded.length === 0
-            ? t(
-                'adminReferrals.empty.nonePending',
-                'No referrals have been pending for more than {threshold}. Nobody is stuck.',
-                { threshold: threshold ?? '' },
-              )
-            : t(
-                'adminReferrals.empty.noneFlagged',
-                'None of the loaded referrals are flagged “{reason}”.',
-                {
-                  reason:
-                    filters.reason === 'all'
-                      ? ''
-                      : reasonLabel(filters.reason as StuckReferralReason, t),
-                },
-              )
+            ? `No referrals have been pending for more than ${threshold}. Nobody is stuck.`
+            : `None of the loaded referrals are flagged “${REASONS[filters.reason as StuckReferralReason].label}”.`
         }
-        description={t(
-          'adminReferrals.empty.description',
-          'Widen the age threshold or clear the reason filter to see more of the queue.',
-        )}
-        action={{
-          label: t('adminReferrals.empty.reload', 'Reload the queue'),
-          onClick: () => void queue.refetch(),
-        }}
+        description="Widen the age threshold or clear the reason filter to see more of the queue."
+        action={{ label: 'Reload the queue', onClick: () => void queue.refetch() }}
       />
     );
   } else {
@@ -142,26 +107,21 @@ export function StuckReferralsConsole() {
     );
   }
 
-  const flaggedReason =
-    filters.reason === 'all' ? null : reasonLabel(filters.reason as StuckReferralReason, t);
-
   return (
     <section className={styles.console} aria-labelledby={titleId}>
       <header>
         <h1 id={titleId} className={styles.title}>
-          {t('adminReferrals.title', 'Stuck referrals')}
+          Stuck referrals
         </h1>
         <p className={styles.subtitle}>
-          {t(
-            'adminReferrals.subtitle',
-            'Referrals still pending after the threshold below, oldest first. Each one is a patient waiting between doctors. Reassigning or cancelling is recorded in the audit trail with your reason.',
-          )}
+          Referrals still pending after the threshold below, oldest first. Each one is a patient waiting between
+          doctors. Reassigning or cancelling is recorded in the audit trail with your reason.
         </p>
       </header>
 
       <div className={styles.toolbar}>
         <label className={styles.selectField}>
-          <span className={styles.fieldLabel}>{t('adminReferrals.pendingFor', 'Pending for at least')}</span>
+          <span className={styles.fieldLabel}>Pending for at least</span>
           <select
             className={styles.select}
             value={filters.olderThan}
@@ -169,13 +129,13 @@ export function StuckReferralsConsole() {
           >
             {STUCK_AGES.map((age) => (
               <option key={age.value} value={age.value}>
-                {stuckAgeLabel(age.value, t)}
+                {age.label}
               </option>
             ))}
           </select>
         </label>
 
-        <div className={styles.reasonFilter} role="group" aria-label={t('adminReferrals.filterByReason', 'Filter by reason')}>
+        <div className={styles.reasonFilter} role="group" aria-label="Filter by reason">
           {(['all', ...REASON_KEYS] as ReasonFilter[]).map((key) => (
             <button
               key={key}
@@ -184,7 +144,7 @@ export function StuckReferralsConsole() {
               aria-pressed={filters.reason === key}
               onClick={() => updateFilters({ reason: key })}
             >
-              {key === 'all' ? t('adminReferrals.all', 'All') : reasonLabel(key, t)}
+              {key === 'all' ? 'All' : REASONS[key].label}
               <span className={styles.chipCount}>{key === 'all' ? loaded.length : counts[key]}</span>
             </button>
           ))}
@@ -199,17 +159,12 @@ export function StuckReferralsConsole() {
               <>
                 {' '}
                 <Link to={`/admin/audit?entityType=Referral&entityId=${encodeURIComponent(notice.referralId)}`}>
-                  {t('adminReferrals.viewInAudit', 'View in audit trail')}
+                  View in audit trail
                 </Link>
               </>
             )}
           </p>
-          <button
-            type="button"
-            className={styles.dismiss}
-            onClick={() => setNotice(null)}
-            aria-label={t('adminReferrals.dismiss', 'Dismiss')}
-          >
+          <button type="button" className={styles.dismiss} onClick={() => setNotice(null)} aria-label="Dismiss">
             ×
           </button>
         </div>
@@ -217,18 +172,10 @@ export function StuckReferralsConsole() {
 
       {!queue.isLoading && !queue.error && loaded.length > 0 && (
         <p className={styles.summary} aria-live="polite">
-          {flaggedReason
-            ? t('adminReferrals.summary.filtered', '{visible} of {loaded} loaded referrals flagged “{reason}”', {
-                visible: visible.length,
-                loaded: loaded.length,
-                reason: flaggedReason,
-              })
-            : t(
-                'adminReferrals.summary.loaded',
-                '{count, plural, one {# stuck referral loaded} other {# stuck referrals loaded}}',
-                { count: loaded.length },
-              )}
-          {queue.isFetching && !queue.isFetchingNextPage && ` · ${t('adminReferrals.updating', 'updating…')}`}
+          {filters.reason === 'all'
+            ? `${loaded.length} stuck ${loaded.length === 1 ? 'referral' : 'referrals'} loaded`
+            : `${visible.length} of ${loaded.length} loaded referrals flagged “${REASONS[filters.reason].label}”`}
+          {queue.isFetching && !queue.isFetchingNextPage && ' · updating…'}
         </p>
       )}
 
@@ -242,7 +189,7 @@ export function StuckReferralsConsole() {
             loading={queue.isFetchingNextPage}
             disabled={queue.isFetching}
           >
-            {queue.isFetchingNextPage ? t('adminReferrals.loadingMore', 'Loading…') : t('adminReferrals.loadMore', 'Load more')}
+            {queue.isFetchingNextPage ? 'Loading…' : 'Load more'}
           </Button>
         </div>
       )}
@@ -256,11 +203,7 @@ export function StuckReferralsConsole() {
             setOpenAction(null);
             setNotice({
               tone: 'success',
-              message: t(
-                'adminReferrals.notice.reassigned',
-                'Referral {referralId} reassigned to {doctorName}.',
-                { referralId: shortId(openAction.referral.id), doctorName: doctor.fullName },
-              ),
+              message: `Referral ${shortId(openAction.referral.id)} reassigned to ${doctor.fullName}.`,
               referralId: openAction.referral.id,
             });
           }}
@@ -275,11 +218,7 @@ export function StuckReferralsConsole() {
             setOpenAction(null);
             setNotice({
               tone: 'success',
-              message: t(
-                'adminReferrals.notice.cancelled',
-                'Referral {referralId} cancelled. docforum-core will notify the patient.',
-                { referralId: shortId(openAction.referral.id) },
-              ),
+              message: `Referral ${shortId(openAction.referral.id)} cancelled. docforum-core will notify the patient.`,
               referralId: openAction.referral.id,
             });
           }}

@@ -71,84 +71,10 @@ paths:
             schema: { $ref: '#/components/schemas/LoginInput' }
       responses:
         '200':
-          description: Session created or a second-factor challenge
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/LoginResult' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-
-  /auth/2fa/verify:
-    post:
-      tags: [auth]
-      operationId: verifyTwoFactor
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/TwoFactorVerifyInput' }
-      responses:
-        '200':
-          description: Authenticated session and rotated refresh cookie
+          description: Session created
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthSession' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-
-  /auth/2fa/setup:
-    post:
-      tags: [auth]
-      operationId: setupTwoFactor
-      responses:
-        '200':
-          description: One-time authenticator setup secret
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/TwoFactorSetup' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '409': { $ref: '#/components/responses/Conflict' }
-
-  /auth/2fa/enable:
-    post:
-      tags: [auth]
-      operationId: enableTwoFactor
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/TwoFactorCodeInput' }
-      responses:
-        '200':
-          description: Recovery codes shown once
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/TwoFactorEnableResult' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-
-  /auth/2fa/status:
-    get:
-      tags: [auth]
-      operationId: getTwoFactorStatus
-      responses:
-        '200':
-          description: Current two-factor status
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/TwoFactorStatus' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-
-  /auth/2fa/disable:
-    post:
-      tags: [auth]
-      operationId: disableTwoFactor
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/TwoFactorCodeInput' }
-      responses:
-        '204': { description: Two-factor authentication disabled }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /auth/logout:
@@ -173,44 +99,40 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '410': { $ref: '#/components/responses/Gone' }
 
-  /patients/me/export:
+  /account/data-export:
+    get:
+      tags: [account]
+      operationId: getDataExportStatus
+      responses:
+        '200':
+          description: Latest export, or null when none exists
+          content:
+            application/json:
+              schema:
+                type: object
+                nullable: true
+                allOf:
+                  - $ref: '#/components/schemas/DataExport'
     post:
-      tags: [patients]
+      tags: [account]
       operationId: requestDataExport
-      description: Starts an export of the caller's own data. Reads no body. If one is already pending or processing, returns that one instead of queuing a second.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestDataExportInput' }
       responses:
         '202':
-          description: Export queued (or already in progress)
-          headers:
-            Location:
-              description: Status URL for this export.
-              schema: { type: string }
+          description: Export queued
           content:
             application/json:
               schema: { $ref: '#/components/schemas/DataExport' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
 
-  /patients/me/export/{exportId}:
+  /account/data-export/{exportId}/download:
     get:
-      tags: [patients]
-      operationId: getDataExportStatus
-      description: Status of one export owned by the caller. An id that is not the caller’s returns the same 404 as one that does not exist.
-      parameters:
-        - $ref: '#/components/parameters/ExportId'
-      responses:
-        '200':
-          description: Export status
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/DataExport' }
-        '404': { $ref: '#/components/responses/NotFound' }
-
-  /patients/me/export/{exportId}/download:
-    get:
-      tags: [patients]
+      tags: [account]
       operationId: downloadDataExport
-      description: Streams the bundle. 409 while not ready; 410 at or after expiresAt.
       parameters:
         - $ref: '#/components/parameters/ExportId'
       responses:
@@ -222,8 +144,6 @@ paths:
                 type: string
                 format: binary
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-        '410': { $ref: '#/components/responses/Gone' }
 
   /patients/me:
     delete:
@@ -566,7 +486,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/FulfillmentQueueItem' }
 
-  /appointments/doctor/today:
+  /doctor/appointments/today:
     get:
       tags: [queue]
       operationId: listTodayAppointments
@@ -593,28 +513,28 @@ paths:
                 items: { $ref: '#/components/schemas/QueueEntry' }
 
   /appointments/{appointmentId}/start:
-    patch:
+    post:
       tags: [queue]
       operationId: startVisit
       parameters:
         - $ref: '#/components/parameters/AppointmentId'
       responses:
         '200':
-          description: Visit started
+          description: Visit started (idempotent)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Appointment' }
         '409': { $ref: '#/components/responses/Conflict' }
 
   /appointments/{appointmentId}/complete:
-    patch:
+    post:
       tags: [queue]
       operationId: completeVisit
       parameters:
         - $ref: '#/components/parameters/AppointmentId'
       responses:
         '200':
-          description: Visit completed
+          description: Visit completed (idempotent)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Appointment' }
@@ -767,98 +687,6 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/WalletLink' }
-
-  /pharmacy-orders/fulfillments:
-    post:
-      tags: [orders]
-      operationId: fulfillPharmacyOrder
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [orderType, orderId, facilityId]
-              properties:
-                orderType: { type: string, enum: [prescription] }
-                orderId: { type: string }
-                facilityId: { type: string }
-                orderItemIds:
-                  type: array
-                  items: { type: string }
-      responses:
-        '200':
-          description: Fulfillment routed
-          content:
-            application/json:
-              schema: { type: object, additionalProperties: true }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '409': { $ref: '#/components/responses/Conflict' }
-
-  /consultations/{consultationId}/referrals:
-    post:
-      tags: [consultations]
-      operationId: createConsultationReferrals
-      parameters:
-        - name: consultationId
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [targets]
-              properties:
-                targets:
-                  type: array
-                  items:
-                    type: object
-                    properties:
-                      targetDoctorId: { type: string }
-                      targetSpecialtyId: { type: string }
-                      snapshotNotes: { type: string }
-      responses:
-        '201':
-          description: Referrals created atomically
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { type: object, additionalProperties: true }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '422': { $ref: '#/components/responses/UnprocessableEntity' }
-
-  /orders/lab-orders/{id}/result:
-    post:
-      tags: [fulfillment]
-      operationId: uploadLabResult
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/pdf:
-            schema: { type: string, format: binary }
-          image/png:
-            schema: { type: string, format: binary }
-          image/jpeg:
-            schema: { type: string, format: binary }
-      responses:
-        '200':
-          description: Lab result attached
-          content:
-            application/json:
-              schema: { type: object, additionalProperties: true }
-        '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
-        '409': { $ref: '#/components/responses/Conflict' }
-        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /payments/intents:
     post:
@@ -1017,11 +845,6 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorEnvelope' }
-    Forbidden:
-      description: Caller is not allowed to perform this action
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
     NotFound:
       description: Resource not found
       content:
@@ -1034,26 +857,6 @@ components:
           schema: { $ref: '#/components/schemas/ErrorEnvelope' }
     Gone:
       description: Resource is no longer available (e.g. expired invite)
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
-    UnprocessableEntity:
-      description: The request is valid but conflicts with referral routing rules
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
-    PayloadTooLarge:
-      description: Uploaded file exceeds the size limit
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
-    UnsupportedMediaType:
-      description: Uploaded file type or content mismatch
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
-    ServiceUnavailable:
-      description: Required storage or downstream service is unavailable
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorEnvelope' }
@@ -1094,11 +897,6 @@ components:
         id: { type: string }
         email: { type: string }
         role: { $ref: '#/components/schemas/Role' }
-        # Best match from Accept-Language at signup (issue #256), returned by
-        # login, signup and refresh. Not every account has one yet.
-        locale: { type: string, nullable: true }
-        # Null until the user follows the verification link (issue #388).
-        emailVerifiedAt: { type: string, format: date-time, nullable: true }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
 
@@ -1108,61 +906,6 @@ components:
       properties:
         user: { $ref: '#/components/schemas/User' }
         accessToken: { type: string }
-
-    LoginResult:
-      oneOf:
-        - $ref: '#/components/schemas/AuthSession'
-        - $ref: '#/components/schemas/MfaRequiredResponse'
-        - $ref: '#/components/schemas/EnrollmentRequiredResponse'
-
-    MfaRequiredResponse:
-      type: object
-      required: [mfaRequired, mfaToken]
-      properties:
-        mfaRequired: { type: boolean, enum: [true] }
-        mfaToken: { type: string }
-
-    EnrollmentRequiredResponse:
-      type: object
-      required: [enrollmentRequired, enrollmentToken]
-      properties:
-        enrollmentRequired: { type: boolean, enum: [true] }
-        enrollmentToken: { type: string }
-
-    TwoFactorVerifyInput:
-      type: object
-      required: [mfaToken, code]
-      properties:
-        mfaToken: { type: string }
-        code: { type: string }
-
-    TwoFactorCodeInput:
-      type: object
-      required: [code]
-      properties:
-        code: { type: string }
-
-    TwoFactorSetup:
-      type: object
-      required: [secret, otpauthUri]
-      properties:
-        secret: { type: string }
-        otpauthUri: { type: string }
-
-    TwoFactorEnableResult:
-      type: object
-      required: [recoveryCodes]
-      properties:
-        recoveryCodes:
-          type: array
-          items: { type: string }
-
-    TwoFactorStatus:
-      type: object
-      required: [enabled, unusedRecoveryCodes]
-      properties:
-        enabled: { type: boolean }
-        unusedRecoveryCodes: { type: integer, minimum: 0 }
 
     SignupInput:
       type: object
@@ -1318,26 +1061,23 @@ components:
 
     DataExport:
       type: object
-      required: [id, status, schemaVersion, createdAt]
+      required: [id, patientProfileId, status, requestedAt]
       properties:
         id: { type: string }
+        patientProfileId: { type: string }
         status: { $ref: '#/components/schemas/DataExportStatus' }
-        schemaVersion: { type: integer }
-        createdAt: { type: string, format: date-time }
-        startedAt: { type: string, format: date-time, nullable: true }
-        generatedAt: { type: string, format: date-time, nullable: true }
-        expiresAt: { type: string, format: date-time, nullable: true }
-        sizeBytes: { type: integer, nullable: true }
-        failure: { $ref: '#/components/schemas/DataExportFailure' }
+        requestedAt: { type: string, format: date-time }
+        readyAt: { type: string, nullable: true }
+        expiresAt: { type: string, nullable: true }
+        fileSizeBytes: { type: integer, nullable: true }
         downloadUrl: { type: string, nullable: true }
+        errorMessage: { type: string, nullable: true }
 
-    DataExportFailure:
+    RequestDataExportInput:
       type: object
-      nullable: true
-      required: [code]
+      required: [password]
       properties:
-        code: { type: string }
-        section: { type: string, nullable: true }
+        password: { type: string }
 
     DeleteAccountInput:
       type: object

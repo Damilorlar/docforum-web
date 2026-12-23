@@ -6,34 +6,25 @@ import { InlineError } from '../../../components/states/InlineError';
 import { queryErrorMessage } from '../../../components/states/QueryState';
 import { Skeleton } from '../../../components/states/Skeleton';
 import { FormError } from '../../../components/FormError';
-import { useT } from '../../../i18n/useT';
 import { useHealthEntries, useAddHealthEntry, useUpdateHealthEntry, useRemoveHealthEntry } from '../hooks/useHealthEntries';
-import { useUnsavedChangesGuard } from '../../../hooks/useUnsavedChangesGuard';
+import { useUnsavedChangesWarning } from '../../../hooks/useUnsavedChangesWarning';
 import { useTimeZone } from '../../../i18n/TimeZoneProvider';
 import { formatDate } from '../../../i18n/time-zone';
 import { useErrorMessage } from '../../../hooks/useErrorText';
 import type { HealthSectionKey } from '../../../types/models';
 import styles from './HealthSection.module.css';
 
-/** Section ids come from the API: one static catalogue call per id. */
-function sectionLabel(section: HealthSectionKey, t: ReturnType<typeof useT>): string {
-  switch (section) {
-    case 'allergies':
-      return t('health.section.allergies', 'Allergies');
-    case 'conditions':
-      return t('health.section.conditions', 'Conditions');
-    case 'medications':
-      return t('health.section.medications', 'Current medications');
-  }
-}
+const SECTION_LABELS: Record<HealthSectionKey, string> = {
+  allergies: 'Allergies',
+  conditions: 'Conditions',
+  medications: 'Current medications',
+};
 
 interface Props {
   section: HealthSectionKey;
 }
 
 export function HealthSection({ section }: Props) {
-  const t = useT();
-  const label = sectionLabel(section, t);
   const { data: entries, isLoading, isError, error, refetch } = useHealthEntries(section);
   const addMutation = useAddHealthEntry();
   const updateMutation = useUpdateHealthEntry();
@@ -52,8 +43,8 @@ export function HealthSection({ section }: Props) {
 
   // The idle-timeout warning (issue #82) tells the user when signing them
   // out would lose typed-but-unsaved input.
-  useUnsavedChangesGuard(showAdd && (name.trim().length > 0 || details.trim().length > 0));
-  useUnsavedChangesGuard(
+  useUnsavedChangesWarning(showAdd && (name.trim().length > 0 || details.trim().length > 0));
+  useUnsavedChangesWarning(
     editingId !== null &&
       editOriginals !== null &&
       (editName !== editOriginals.name || editDetails !== editOriginals.details),
@@ -102,26 +93,23 @@ export function HealthSection({ section }: Props) {
   return (
     <div className={styles.section}>
       <div className={styles.sectionHeader}>
-        <h2 className={styles.sectionTitle}>{label}</h2>
+        <h2 className={styles.sectionTitle}>{SECTION_LABELS[section]}</h2>
         {!showAdd && (
           <Button variant="secondary" onClick={() => setShowAdd(true)}>
-            {t('health.add', 'Add')}
+            Add
           </Button>
         )}
       </div>
 
-      <FormError message={errorMessage(error)} />
-      <FormError message={errorMessage(removeMutation.error)} />
-
       {isLoading && (
         <div className={styles.loading}>
-          <Skeleton lines={2} label={t('health.loading', 'Loading {section}', { section: label.toLowerCase() })} />
+          <Skeleton lines={2} label={`Loading ${SECTION_LABELS[section].toLowerCase()}`} />
         </div>
       )}
 
       {isError && (
         <InlineError
-          title={t('health.error.title', "{section} couldn't be loaded", { section: label })}
+          title={`${SECTION_LABELS[section]} couldn't be loaded`}
           message={queryErrorMessage(error)}
           onRetry={() => void refetch()}
         />
@@ -129,17 +117,17 @@ export function HealthSection({ section }: Props) {
 
       {showAdd && (
         <form onSubmit={handleAdd} className={styles.inlineForm}>
-          <TextField label={t('health.form.name', 'Name')} value={name} onChange={(e) => setName(e.target.value)} required />
-          <TextField label={t('health.form.details', 'Details (optional)')} value={details} onChange={(e) => setDetails(e.target.value)} />
+          <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} required />
+          <TextField label="Details (optional)" value={details} onChange={(e) => setDetails(e.target.value)} />
           <FormError
             message={errorMessage(addMutation.error)}
           />
           <div className={styles.actions}>
             <Button type="submit" loading={addMutation.isPending}>
-              {t('health.save', 'Save')}
+              Save
             </Button>
             <Button type="button" variant="secondary" onClick={() => { setShowAdd(false); addMutation.reset(); }}>
-              {t('common.cancel', 'Cancel')}
+              Cancel
             </Button>
           </div>
         </form>
@@ -147,13 +135,9 @@ export function HealthSection({ section }: Props) {
 
       {entries?.length === 0 && !showAdd && (
         <EmptyState
-          title={t('health.empty.title', 'None recorded')}
-          description={t(
-            'health.empty.description',
-            'Doctors see your {section} at every consultation, so keeping this list current helps them treat you safely.',
-            { section: label.toLowerCase() },
-          )}
-          action={{ label: t('health.empty.action', 'Record the first one'), onClick: () => setShowAdd(true) }}
+          title="None recorded"
+          description={`Doctors see your ${SECTION_LABELS[section].toLowerCase()} at every consultation, so keeping this list current helps them treat you safely.`}
+          action={{ label: 'Record the first one', onClick: () => setShowAdd(true) }}
         />
       )}
 
@@ -161,18 +145,18 @@ export function HealthSection({ section }: Props) {
         <div key={entry.id} className={styles.entry}>
           {editingId === entry.id ? (
             <form onSubmit={handleUpdate} className={styles.inlineForm}>
-              <TextField label={t('health.form.name', 'Name')} value={editName} onChange={(e) => setEditName(e.target.value)} required />
-              <TextField label={t('health.form.details', 'Details (optional)')} value={editDetails} onChange={(e) => setEditDetails(e.target.value)} />
+              <TextField label="Name" value={editName} onChange={(e) => setEditName(e.target.value)} required />
+              <TextField label="Details (optional)" value={editDetails} onChange={(e) => setEditDetails(e.target.value)} />
               <FormError
                 message={errorMessage(updateMutation.error)}
               />
               <div className={styles.actions}>
                 <Button type="submit" loading={updateMutation.isPending}>
-                  {t('health.save', 'Save')}
+                  Save
                 </Button>
-                <Button type="button" variant="secondary" onClick={() => { setEditingId(null); setEditOriginals(null); updateMutation.reset(); }}>
-                  {t('common.cancel', 'Cancel')}
-                </Button>
+            <Button type="button" variant="secondary" onClick={() => { setEditingId(null); setEditOriginals(null); updateMutation.reset(); }}>
+              Cancel
+            </Button>
               </div>
             </form>
           ) : (
@@ -181,27 +165,23 @@ export function HealthSection({ section }: Props) {
                 <span className={styles.entryName}>{entry.name}</span>
                 {entry.version > 1 && (
                   <span className={styles.version}>
-                    v{entry.version} — {t('health.version.updated', 'updated')}{' '}
+                    v{entry.version} — updated{' '}
                     <time dateTime={entry.updatedAt}>{formatDate(entry.updatedAt, timeZone)}</time>
-                    {entry.previousValue && (
-                      <span className={styles.prev}>
-                        {t('health.version.previous', '(was: {previous})', { previous: entry.previousValue })}
-                      </span>
-                    )}
+                    {entry.previousValue && <span className={styles.prev}> (was: {entry.previousValue})</span>}
                   </span>
                 )}
               </div>
               {entry.details && <p className={styles.entryDetails}>{entry.details}</p>}
               <div className={styles.actions}>
                 <Button variant="secondary" onClick={() => startEdit(entry.id, entry.name, entry.details)}>
-                  {t('common.edit', 'Edit')}
+                  Edit
                 </Button>
                 <Button
                   variant="secondary"
                   onClick={() => handleRemove(entry.id)}
                   loading={removeMutation.isPending && removeMutation.variables?.entryId === entry.id}
                 >
-                  {t('health.remove', 'Remove')}
+                  Remove
                 </Button>
               </div>
             </>

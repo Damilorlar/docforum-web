@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as paymentsService from '../../../services/payments-service';
 import { invalidateFor } from '../../../invalidations';
 import { paymentKeys } from '../../../query-keys';
-import { onlinePollingInterval } from '../../../query-client';
 import { useAuthStore } from '../../../store/auth-store';
 import { detectWallet, type WalletBridge } from '../wallet';
 import {
@@ -56,9 +55,7 @@ export function usePayWithWallet({ orderId, intent, wallet: optionsWallet }: Use
     queryKey: paymentKeys.intent(intent.id),
     queryFn: () => paymentsService.getPaymentIntent(intent.id, accessToken!),
     enabled: state.phase === 'confirming' && Boolean(accessToken),
-    refetchInterval: onlinePollingInterval(
-      state.phase === 'confirming' ? CONFIRM_POLL_MS : false,
-    ),
+    refetchInterval: state.phase === 'confirming' ? CONFIRM_POLL_MS : false,
     retry: false,
   });
 

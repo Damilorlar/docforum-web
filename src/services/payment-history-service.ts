@@ -1,8 +1,8 @@
 // Patient-facing payment history. The PaymentIntent shape these return is
 // real (docforum-core Phase 5.5, its docs/adr/0004-custodial-payments-v1.md);
-// `GET /payments/mine` (status, from, to, limit, cursor) is real since
-// docforum-core#90 (checked at docforum-core@584634c, issue #525), and `GET
-// /payments/intents/:id` serves the detail. See ARCHITECTURE_ESSENTIALS.md
+// the `mine` list/detail endpoints themselves are assumed against
+// docforum-core#90, which has not landed — today core only exposes
+// admin-only `/payments/intents...` routes. See ARCHITECTURE_ESSENTIALS.md
 // "Known assumptions". No Stellar call happens here (hard rule 1).
 import { apiFetch } from './api-client';
 import type { PaymentHistoryEntry, PaymentHistoryPage } from '../types/models';
@@ -62,5 +62,5 @@ export async function fetchAllPaymentHistory(
 }
 
 export function getPaymentHistoryEntry(id: string, accessToken: string, signal?: AbortSignal): Promise<PaymentHistoryEntry> {
-  return apiFetch<PaymentHistoryEntry>(`/payments/intents/${encodeURIComponent(id)}`, { accessToken, signal });
+  return apiFetch<PaymentHistoryEntry>(`/payments/mine/${encodeURIComponent(id)}`, { accessToken, signal });
 }

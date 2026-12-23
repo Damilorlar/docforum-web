@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import * as verificationService from '../../../services/admin-verification-service';
 import { ApiError } from '../../../services/api-client';
 import { useAuthStore } from '../../../store/auth-store';
+import type { ClaimAge } from '../../../services/admin-verification-service';
 import type { ReviewSpecialtyClaimInput } from '../../../types/models';
 
 const CLAIMS_KEY = ['admin', 'specialty-verifications'] as const;
@@ -12,17 +13,13 @@ function shouldRetry(failureCount: number, error: Error): boolean {
   return failureCount < 1;
 }
 
-export function useSpecialtyClaims(specialtyId: string) {
+export function useSpecialtyClaims(specialtyId: string, olderThan: ClaimAge | null) {
   const accessToken = useAuthStore((state) => state.accessToken);
 
   return useInfiniteQuery({
-    queryKey: [...CLAIMS_KEY, specialtyId],
+    queryKey: [...CLAIMS_KEY, specialtyId, olderThan],
     queryFn: ({ pageParam, signal }) =>
-      verificationService.listSpecialtyClaims(
-        { specialtyId: specialtyId || null, cursor: pageParam },
-        accessToken!,
-        signal,
-      ),
+      verificationService.listSpecialtyClaims({ specialtyId: specialtyId || null, olderThan, cursor: pageParam }, accessToken!, signal),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: Boolean(accessToken),
@@ -52,21 +49,8 @@ export function useReviewSpecialtyClaim() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      doctorProfileId,
-      specialtyId,
-      input,
-    }: {
-      doctorProfileId: string;
-      specialtyId: string;
-      input: ReviewSpecialtyClaimInput;
-    }) =>
-      verificationService.reviewSpecialtyClaim(
-        doctorProfileId,
-        specialtyId,
-        input,
-        accessToken!,
-      ),
+    mutationFn: ({ claimId, input }: { claimId: string; input: ReviewSpecialtyClaimInput }) =>
+      verificationService.reviewSpecialtyClaim(claimId, input, accessToken!),
     onSettled: () => queryClient.invalidateQueries({ queryKey: CLAIMS_KEY }),
   });
 }

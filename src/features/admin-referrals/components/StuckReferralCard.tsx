@@ -1,6 +1,5 @@
 import { Button } from '../../../components/Button';
-import { useOptionalT } from '../../../i18n/useOptionalT';
-import { ageTone, formatAge, hoursSince, reasonDescription, reasonLabel } from '../queue';
+import { REASONS, ageTone, formatAge, hoursSince } from '../queue';
 import { ReferralChain } from './ReferralChain';
 import type { StuckReferral } from '../../../types/models';
 import { useTimeZone } from '../../../i18n/TimeZoneProvider';
@@ -21,9 +20,9 @@ const TONE_CLASS = {
 };
 
 export function StuckReferralCard({ referral, now, onReassign, onCancel }: StuckReferralCardProps) {
-  const t = useOptionalT().t;
   const { timeZone } = useTimeZone();
   const hours = hoursSince(referral.createdAt, now);
+  const reason = REASONS[referral.stuckReason];
   const headingId = `referral-${referral.id}`;
 
   return (
@@ -31,15 +30,13 @@ export function StuckReferralCard({ referral, now, onReassign, onCancel }: Stuck
       <div className={styles.cardTop}>
         <div className={styles.badges}>
           {hours !== null && (
-            <span className={`${styles.age} ${TONE_CLASS[ageTone(hours)]}`}>
-              {t('adminReferrals.card.pending', 'Pending {age}', { age: formatAge(hours, t) })}
-            </span>
+            <span className={`${styles.age} ${TONE_CLASS[ageTone(hours)]}`}>Pending {formatAge(hours)}</span>
           )}
           <span className={styles.reason} data-reason={referral.stuckReason}>
-            {reasonLabel(referral.stuckReason, t)}
+            {reason?.label ?? referral.stuckReason}
           </span>
         </div>
-        <code className={styles.referralId} title={t('adminReferrals.card.referralIdTitle', 'Referral id')}>
+        <code className={styles.referralId} title="Referral id">
           {referral.id}
         </code>
       </div>
@@ -47,23 +44,19 @@ export function StuckReferralCard({ referral, now, onReassign, onCancel }: Stuck
       <h2 id={headingId} className={styles.specialty}>
         {referral.targetSpecialty.name}
       </h2>
-      <p className={styles.reasonDescription}>{reasonDescription(referral.stuckReason, t)}</p>
+      {reason && <p className={styles.reasonDescription}>{reason.description}</p>}
 
       <dl className={styles.facts}>
         <div>
-          <dt>{t('adminReferrals.card.referredBy', 'Referred by')}</dt>
+          <dt>Referred by</dt>
           <dd>{referral.referringDoctor.fullName}</dd>
         </div>
         <div>
-          <dt>{t('adminReferrals.card.waitingOn', 'Waiting on')}</dt>
-          <dd>
-            {referral.targetDoctor?.fullName ?? (
-              <span className={styles.unassigned}>{t('adminReferrals.card.noDoctor', 'No doctor assigned')}</span>
-            )}
-          </dd>
+          <dt>Waiting on</dt>
+          <dd>{referral.targetDoctor?.fullName ?? <span className={styles.unassigned}>No doctor assigned</span>}</dd>
         </div>
         <div>
-          <dt>{t('adminReferrals.card.referredOn', 'Referred on')}</dt>
+          <dt>Referred on</dt>
           <dd>
             <time dateTime={referral.createdAt} title={referral.createdAt}>
               {formatDateTime(referral.createdAt, timeZone)}
@@ -78,10 +71,10 @@ export function StuckReferralCard({ referral, now, onReassign, onCancel }: Stuck
 
       <div className={styles.cardActions}>
         <Button type="button" onClick={() => onReassign(referral)} aria-describedby={headingId}>
-          {t('adminReferrals.card.reassign', 'Reassign')}
+          Reassign
         </Button>
         <Button type="button" variant="secondary" onClick={() => onCancel(referral)} aria-describedby={headingId}>
-          {t('adminReferrals.card.cancel', 'Cancel referral')}
+          Cancel referral
         </Button>
       </div>
     </article>

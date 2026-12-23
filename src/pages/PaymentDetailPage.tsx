@@ -1,19 +1,13 @@
 import { Link, useParams } from 'react-router-dom';
-import { EmptyState } from '../components/states/EmptyState';
-import { InlineError } from '../components/states/InlineError';
-import { Skeleton } from '../components/states/Skeleton';
+import { Button } from '../components/Button';
+import { FormError } from '../components/FormError';
 import { PaymentReceipt } from '../features/payments/components/PaymentReceipt';
 import { contractUrl, transactionUrl } from '../features/payments/explorer';
 import { usePaymentHistoryEntry } from '../features/payments/hooks/usePaymentHistory';
-import { paymentDetailErrorCopy, statusLabel } from '../features/payments/status';
-import { useFormatters } from '../i18n/formatters';
-import { useT } from '../i18n/useT';
-import { paths } from '../routes/paths';
+import { historyErrorCopy, statusLabel } from '../features/payments/status';
 import styles from './PaymentDetailPage.module.css';
 
 export function PaymentDetailPage() {
-  const t = useT();
-  const { date: formatDate } = useFormatters();
   const { intentId } = useParams();
   const entryQuery = usePaymentHistoryEntry(intentId);
   const now = new Date();
@@ -22,14 +16,10 @@ export function PaymentDetailPage() {
     return (
       <div className="container">
         <div className="card">
-          <h1 className={styles.title}>{t('payments.detail.title', 'Payment')}</h1>
-          <InlineError
-            title={t('payments.detail.errorTitle', "Payment couldn't be loaded")}
-            message={paymentDetailErrorCopy(entryQuery.error, t)}
-            onRetry={() => void entryQuery.refetch()}
-          />
+          <h1 className={styles.title}>Payment</h1>
+          <FormError message={historyErrorCopy(entryQuery.error)} />
           <p className={styles.back}>
-            <Link to={paths.payments}>{t('payments.detail.back', 'Back to your payments')}</Link>
+            <Link to="/payments">Back to your payments</Link>
           </p>
         </div>
       </div>
@@ -41,20 +31,10 @@ export function PaymentDetailPage() {
     return (
       <div className="container">
         <div className="card">
-          <h1 className={styles.title}>{t('payments.detail.title', 'Payment')}</h1>
-          {entryQuery.isFetching ? (
-            <Skeleton
-              lines={6}
-              height="1.75rem"
-              label={t('payments.detail.loading', 'Loading this payment…')}
-            />
-          ) : (
-            <EmptyState
-              title={t('payments.detail.signIn', 'Sign in to see this payment.')}
-              description="This payment receipt is tied to a DocForum account."
-              action={{ label: 'Sign in', to: paths.login }}
-            />
-          )}
+          <h1 className={styles.title}>Payment</h1>
+          <p className={styles.loading}>
+            {entryQuery.isFetching ? 'Loading this payment…' : 'Sign in to see this payment.'}
+          </p>
         </div>
       </div>
     );
@@ -66,26 +46,31 @@ export function PaymentDetailPage() {
   return (
     <div className="container">
       <div className="card">
-        <span className={`statusPill ${styles.noPrint}`}>{statusLabel(entry.status, t)}</span>
-        <h1 className={styles.title}>{t('payments.detail.title', 'Payment')}</h1>
+        <span className={`statusPill ${styles.noPrint}`}>{statusLabel(entry.status)}</span>
+        <h1 className={styles.title}>Payment</h1>
 
+        {/* The print button is the only action here: a receipt has to be
+            produceable without a developer knowing which element to hide. */}
         <div className={styles.actions}>
+          <Button variant="secondary" className={styles.noPrint} onClick={() => window.print()}>
+            Print receipt
+          </Button>
           {txLink ? (
             <a className={styles.noPrint} href={txLink} target="_blank" rel="noopener noreferrer">
-              {t('payments.detail.viewTransaction', 'View transaction on the explorer')}
+              View transaction on the explorer
             </a>
           ) : null}
           {contractLink ? (
             <a className={styles.noPrint} href={contractLink} target="_blank" rel="noopener noreferrer">
-              {t('payments.detail.viewContract', 'View escrow contract')}
+              View escrow contract
             </a>
           ) : null}
         </div>
 
-        <PaymentReceipt entry={entry} now={now} formatDate={formatDate} />
+        <PaymentReceipt entry={entry} now={now} />
 
         <p className={`${styles.back} ${styles.noPrint}`}>
-          <Link to={paths.payments}>{t('payments.detail.back', 'Back to your payments')}</Link>
+          <Link to="/payments">Back to your payments</Link>
         </p>
       </div>
     </div>

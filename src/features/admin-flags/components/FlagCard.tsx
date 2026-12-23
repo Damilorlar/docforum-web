@@ -1,11 +1,9 @@
 import { Button } from '../../../components/Button';
 import { Spinner } from '../../../components/Spinner';
-import { kindLabel, ROLES, stateLabel, describeAudience, flagState } from '../flags';
+import { KIND_LABELS, ROLES, STATE_LABELS, describeAudience, flagState } from '../flags';
 import { LastChanged } from './LastChanged';
 import type { LastChange } from './LastChanged';
 import type { FeatureFlag } from '../../../types/models';
-import { useFormatters } from '../../../i18n/formatters';
-import { useT } from '../../../i18n/useT';
 import styles from './FeatureFlags.module.css';
 
 interface FlagCardProps {
@@ -18,13 +16,9 @@ interface FlagCardProps {
 }
 
 export function FlagCard({ flag, lastChange, now, saving, onToggle, onEdit }: FlagCardProps) {
-  const t = useT();
-  const { list } = useFormatters();
   const state = flagState(flag);
   const headingId = `flag-${flag.id}`;
-  const roleLabels = ROLES.filter((role) => flag.targeting.roles.includes(role.value)).map((role) =>
-    t(`roles.${role.value}`, role.label),
-  );
+  const roleLabels = ROLES.filter((role) => flag.targeting.roles.includes(role.value)).map((role) => role.label);
 
   return (
     <article className={styles.card} aria-labelledby={headingId} aria-busy={saving}>
@@ -34,15 +28,15 @@ export function FlagCard({ flag, lastChange, now, saving, onToggle, onEdit }: Fl
         </h2>
         <div className={styles.badges}>
           <span className={styles.statePill} data-state={state}>
-            {stateLabel(state, t)}
+            {STATE_LABELS[state]}
           </span>
-          <span className={styles.kindBadge}>{kindLabel(flag.kind, t)}</span>
+          <span className={styles.kindBadge}>{KIND_LABELS[flag.kind]}</span>
         </div>
       </div>
 
       {flag.description && <p className={styles.description}>{flag.description}</p>}
 
-      <p className={styles.audience}>{describeAudience(flag, t)}</p>
+      <p className={styles.audience}>{describeAudience(flag)}</p>
 
       {flag.kind === 'percentage' && (
         <div className={styles.rollout} data-off={!flag.enabled || undefined}>
@@ -55,17 +49,15 @@ export function FlagCard({ flag, lastChange, now, saving, onToggle, onEdit }: Fl
 
       <dl className={styles.facts}>
         <div>
-          <dt>{t('adminFlags.card.roles', 'Roles')}</dt>
-          <dd>{roleLabels.length > 0 ? list(roleLabels) : t('adminFlags.card.allRoles', 'All roles')}</dd>
+          <dt>Roles</dt>
+          <dd>{roleLabels.length > 0 ? roleLabels.join(', ') : 'All roles'}</dd>
         </div>
         <div>
-          <dt>{t('adminFlags.card.allowlist', 'Allowlist')}</dt>
+          <dt>Allowlist</dt>
           <dd>
             {flag.targeting.userIds.length === 0
-              ? t('adminFlags.card.none', 'None')
-              : t('adminFlags.card.allowlistCount', '{count, plural, one {# user} other {# users}}', {
-                  count: flag.targeting.userIds.length,
-                })}
+              ? 'None'
+              : `${flag.targeting.userIds.length} ${flag.targeting.userIds.length === 1 ? 'user' : 'users'}`}
           </dd>
         </div>
       </dl>
@@ -76,14 +68,14 @@ export function FlagCard({ flag, lastChange, now, saving, onToggle, onEdit }: Fl
           {saving && (
             <span className={styles.saving} role="status">
               <Spinner size={14} />
-              {t('adminFlags.card.saving', 'Saving…')}
+              Saving…
             </span>
           )}
           <button
             type="button"
             role="switch"
             aria-checked={flag.enabled}
-            aria-label={t('adminFlags.card.switchLabel', '{key} enabled', { key: flag.key })}
+            aria-label={`${flag.key} enabled`}
             className={styles.switch}
             onClick={() => onToggle(flag)}
             disabled={saving}
@@ -91,7 +83,7 @@ export function FlagCard({ flag, lastChange, now, saving, onToggle, onEdit }: Fl
             <span className={styles.switchThumb} aria-hidden="true" />
           </button>
           <Button type="button" variant="secondary" onClick={() => onEdit(flag)} disabled={saving} aria-describedby={headingId}>
-            {t('common.edit', 'Edit')}
+            Edit
           </Button>
         </div>
       </div>

@@ -1,7 +1,6 @@
 import type { FacilityItemPrice, FacilityWithDistance } from '../../../types/models';
 import { Button } from '../../../components/Button';
 import { useFormat } from '../../../i18n/useFormat';
-import { useT } from '../../../i18n/useT';
 import { useFacilityPriceHistory } from '../hooks/useFacilitySearch';
 import {
   facilityPriceLabel,
@@ -30,12 +29,10 @@ export function FacilityCard({
   price = null,
   priceOnRequest = false,
 }: FacilityCardProps) {
-  const t = useT();
   const { formatNumber } = useFormat();
   const isPharmacy = facility.type === 'pharmacy';
 
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- pointer convenience; keyboard users activate the Choose facility button inside (https://github.com/DocForum/docforum-web/issues/458)
     <div
       className={`${styles.facilityCard} ${isSelected ? styles.facilityCardActive : ''}`}
       onClick={() => onSelect?.(facility)}
@@ -52,9 +49,7 @@ export function FacilityCard({
           )}
         </div>
         <span className={`${styles.badge} ${isPharmacy ? styles.badgePharmacy : styles.badgeLab}`}>
-          {facility.type === 'pharmacy'
-            ? t('orders.facilityType.pharmacy', 'Pharmacy')
-            : t('orders.facilityType.lab', 'Laboratory')}
+          {facility.type}
         </span>
       </div>
 
@@ -66,12 +61,10 @@ export function FacilityCard({
               minimumFractionDigits: 1,
               maximumFractionDigits: 1,
             })}{' '}
-            {t('orders.facility.distanceAway', 'km away')}
+            km away
           </span>
         ) : (
-          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-faint)' }}>
-            {t('orders.facility.distanceUnknown', 'Distance unknown')}
-          </span>
+          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-faint)' }}>Distance unknown</span>
         )}
 
         {facility.phone && (
@@ -98,9 +91,7 @@ export function FacilityCard({
           }}
           style={{ padding: '0.35rem 0.75rem', fontSize: 'var(--text-xs)' }}
         >
-          {isSelected
-            ? t('orders.facility.selected', '✓ Selected')
-            : t('orders.facility.choose', 'Choose facility')}
+          {isSelected ? '✓ Selected' : 'Choose facility'}
         </Button>
       </div>
     </div>

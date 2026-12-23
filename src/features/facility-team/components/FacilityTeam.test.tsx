@@ -70,7 +70,7 @@ const DEFAULT_MOCK_QUEUE: FulfillmentQueueItem[] = [
 beforeEach(() => {
   useAuthStore.setState({
     accessToken: 'test-token',
-    user: { id: 'user-owner-1', email: 'evelyn.reed@centralpharmacy.org', role: 'facility', emailVerifiedAt: null, createdAt: '', updatedAt: '' },
+    user: { id: 'user-owner-1', email: 'evelyn.reed@centralpharmacy.org', role: 'facility', createdAt: '', updatedAt: '' },
   });
 
   vi.mocked(teamService.listFacilityMembers).mockResolvedValue(DEFAULT_MOCK_MEMBERS);
@@ -255,25 +255,6 @@ describe('Facility Staff Accounts (#51)', () => {
       await userEvent.click(dispenseBtn);
 
       expect(onAction).toHaveBeenCalledWith('queue-3', 'fulfilled');
-    });
-  });
-});
-
-describe('Facility team — revoke errors (#449)', () => {
-  it('announces a failed revoke and links it to the revoke button', async () => {
-    vi.mocked(teamService.revokeFacilityInvite).mockRejectedValue(new Error('network down'));
-
-    render(<FacilityTeamView isOwnerOverride={true} />);
-
-    const revokeBtn = await screen.findByRole('button', { name: /revoke invite for david\.kim/i });
-    await userEvent.click(revokeBtn);
-
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(/could not revoke this invitation/i);
-    expect(revokeBtn.getAttribute('aria-describedby')).toBe(alert.id);
-
-    await waitFor(() => {
-      expect(screen.getAllByRole('alert')).toHaveLength(1);
     });
   });
 });

@@ -80,7 +80,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-inline-start: auto;
+  margin-left: auto;
   flex-shrink: 0;
 }
 
@@ -88,13 +88,7 @@
   font-size: var(--text-xs);
   color: var(--color-text-faint);
   font-style: italic;
-  margin-inline-start: auto;
-}
-
-@media (max-height: 480px) {
-  .pageHeader {
-    padding: var(--space-2) var(--space-4);
-  }
+  margin-left: auto;
 }
 
 @media (max-width: 639px) {
@@ -114,7 +108,7 @@
   }
   .actions {
     order: 3;
-    margin-inline-start: 0;
+    margin-left: 0;
     width: 100%;
     justify-content: flex-end;
   }

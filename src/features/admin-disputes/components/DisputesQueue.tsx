@@ -7,60 +7,57 @@ import { useOpenDisputes } from '../hooks/useDisputes';
 import { describeDisputeQueueError } from '../errors';
 import { oldestAgeLabel, sortByAge } from '../queue';
 import { DisputeCard } from './DisputeCard';
-import { useT } from '../../../i18n/useT';
 import styles from './Disputes.module.css';
 
 export function DisputesQueue() {
-  const t = useT();
   const query = useOpenDisputes();
   const now = Date.now();
   const loaded = useMemo(() => sortByAge(query.data?.pages.flatMap((page) => page.items) ?? []), [query.data]);
-  const oldest = oldestAgeLabel(loaded, now, t);
+  const oldest = oldestAgeLabel(loaded, now);
   const count = query.hasNextPage
-    ? t('adminDisputes.queue.countMore', '{count}+ open disputes', { count: loaded.length })
-    : t('adminDisputes.queue.count', '{count, plural, one {# open dispute} other {# open disputes}}', { count: loaded.length });
+    ? `${loaded.length}+ open disputes`
+    : `${loaded.length} open ${loaded.length === 1 ? 'dispute' : 'disputes'}`;
 
   return (
     <section className={styles.console} aria-labelledby="disputes-heading">
       <div>
         <h1 className={styles.title} id="disputes-heading">
-          {t('adminDisputes.queue.title', 'Fulfilment disputes')}
+          Fulfilment disputes
         </h1>
         <p className={styles.subtitle}>
-          {t('adminDisputes.queue.subtitle', 'When a patient disputes a fulfilled order, the payment stays in escrow until an admin resolves it. Oldest first, because every open dispute is money that cannot move.')}
+          When a patient disputes a fulfilled order, the payment stays in escrow until an admin resolves it. Oldest
+          first, because every open dispute is money that can't move.
         </p>
       </div>
 
       {loaded.length > 0 && (
         <p className={styles.summary} role="status">
           {count}
-          {oldest ? t('adminDisputes.queue.oldest', ' · oldest blocked {age}', { age: oldest }) : ''}
+          {oldest ? ` · oldest blocked ${oldest}` : ''}
         </p>
       )}
 
       {query.isPending ? (
-        <Skeleton lines={4} height="2.25rem" label={t('adminDisputes.queue.loading', 'Loading open disputes')} />
+        <Skeleton lines={4} height="2.25rem" label="Loading open disputes" />
       ) : query.isError && loaded.length === 0 ? (
         <InlineError
-          title={t('adminDisputes.queue.loadErrorTitle', 'The dispute queue could not be loaded')}
-          message={describeDisputeQueueError(query.error, t)}
+          title="The dispute queue couldn't be loaded"
+          message={describeDisputeQueueError(query.error)}
           onRetry={() => void query.refetch()}
-          retryLabel={t('common.tryAgain', 'Try again')}
         />
       ) : loaded.length === 0 ? (
         <EmptyState
-          title={t('adminDisputes.queue.emptyTitle', 'No open disputes. Nothing is stuck in escrow right now.')}
-          description={t('adminDisputes.queue.emptyDescription', 'When a patient disputes a fulfilment, the escrow it blocks appears here for resolution.')}
-          action={{ label: t('adminDisputes.queue.reload', 'Reload the queue'), onClick: () => void query.refetch() }}
+          title="No open disputes. Nothing is stuck in escrow right now."
+          description="When a patient disputes a fulfilment, the escrow it blocks appears here for resolution."
+          action={{ label: 'Reload the queue', onClick: () => void query.refetch() }}
         />
       ) : (
         <>
           {query.isError && (
             <InlineError
-              title={t('adminDisputes.queue.staleTitle', 'Showing the disputes loaded before the error')}
-              message={describeDisputeQueueError(query.error, t)}
+              title="Showing the disputes loaded before the error"
+              message={describeDisputeQueueError(query.error)}
               onRetry={() => void query.refetch()}
-              retryLabel={t('common.tryAgain', 'Try again')}
             />
           )}
           <ul className={styles.list}>
@@ -78,7 +75,7 @@ export function DisputesQueue() {
                 disabled={query.isFetchingNextPage}
                 onClick={() => void query.fetchNextPage()}
               >
-                {t('adminDisputes.queue.loadOlder', 'Load older disputes')}
+                Load older disputes
               </Button>
             </div>
           )}

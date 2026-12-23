@@ -33,51 +33,6 @@ export interface ErrorDescriptor {
 
 export const UNKNOWN_ERROR_CODE = 'UNKNOWN_ERROR';
 
-// Dependents (issue #261) — core's strict create body and its field-targeted
-// error codes. Kept here so the form and the acting-for screens agree.
-export const DEPENDENT_NOT_A_MINOR = 'DEPENDENT_NOT_A_MINOR';
-export const GUARDIANSHIP_INACTIVE = 'GUARDIANSHIP_INACTIVE';
-
-export type FormField = 'fullName' | 'dateOfBirth';
-
-export interface FormErrorInfo {
-  message: string;
-  /** When set, the message belongs under this field instead of the form. */
-  field?: FormField;
-}
-
-export const DEPENDENT_NOT_A_MINOR_MESSAGE =
-  'This date of birth is not eligible for a dependent profile. Dependents must be under the age of majority; anyone older needs their own account.';
-
-/** Reads the code from the body, falling back to a code sent as the message. */
-export function getApiErrorCode(error: unknown): string | undefined {
-  if (!(error instanceof ApiError)) return undefined;
-
-  if (error.body && typeof error.body === 'object') {
-    const body = error.body as Record<string, unknown>;
-    for (const key of ['code', 'error'] as const) {
-      const value = body[key];
-      if (typeof value === 'string' && value) return value;
-    }
-  }
-
-  const message = error.message.trim();
-  return /^[A-Z][A-Z0-9_]+$/.test(message) ? message : undefined;
-}
-
-/** Maps a failed dependent create/edit to form copy, field-targeted when the
- * server points at a specific input. */
-export function describeDependentError(error: unknown, fallback: string): FormErrorInfo | null {
-  if (!error) return null;
-  if (error instanceof ApiError) {
-    if (getApiErrorCode(error) === DEPENDENT_NOT_A_MINOR) {
-      return { message: DEPENDENT_NOT_A_MINOR_MESSAGE, field: 'dateOfBirth' };
-    }
-    return { message: error.message || fallback };
-  }
-  return { message: fallback };
-}
-
 type Entry = Omit<ErrorDescriptor, 'code'>;
 
 const FALLBACK: Entry = {
@@ -129,25 +84,6 @@ const CATALOGUE: Record<string, Entry> = {
     action: 'fix_input',
     actionMessageId: 'errors.actions.retry',
     defaultActionMessage: 'Try again',
-  },
-  INVALID_TOTP_CODE: {
-    messageId: 'errors.invalidTotpCode',
-    defaultMessage: 'That authenticator or recovery code is incorrect or has already been used.',
-    action: 'retry',
-    actionMessageId: 'errors.actions.retry',
-    defaultActionMessage: 'Try again',
-  },
-  INVALID_MFA_TOKEN: {
-    messageId: 'errors.invalidMfaToken',
-    defaultMessage: 'Your two-factor sign-in step expired. Sign in again to request a new code.',
-    action: 'reauthenticate',
-    actionMessageId: 'errors.actions.signIn',
-    defaultActionMessage: 'Sign in',
-  },
-  TWO_FACTOR_ALREADY_ENABLED: {
-    messageId: 'errors.twoFactorAlreadyEnabled',
-    defaultMessage: 'Two-factor authentication is already enabled.',
-    action: 'none',
   },
 
   // Email verification (Phase 8, issue #34)
@@ -218,46 +154,6 @@ const CATALOGUE: Record<string, Entry> = {
     defaultActionMessage: 'Refresh',
   },
 
-  // Optimistic concurrency (`If-Match`, docforum-core#49)
-  VERSION_CONFLICT: {
-    messageId: 'errors.versionConflict',
-    defaultMessage:
-      'These details changed somewhere else since you opened them. Review the latest version, then save again.',
-    action: 'reload',
-    actionMessageId: 'errors.actions.refresh',
-    defaultActionMessage: 'Refresh',
-  },
-  IF_MATCH_REQUIRED: {
-    messageId: 'errors.ifMatchRequired',
-    defaultMessage: 'We could not tell which version you were editing. Review the latest details, then save again.',
-    action: 'reload',
-    actionMessageId: 'errors.actions.refresh',
-    defaultActionMessage: 'Refresh',
-  },
-  INVALID_DATE_OF_BIRTH: {
-    messageId: 'errors.invalidDateOfBirth',
-    defaultMessage: 'Enter a real date of birth that is not in the future.',
-    action: 'fix_input',
-    actionMessageId: 'errors.actions.reviewFields',
-    defaultActionMessage: 'Review fields',
-  },
-
-  // Specialty assignments
-  UNKNOWN_SPECIALTIES: {
-    messageId: 'errors.unknownSpecialties',
-    defaultMessage: 'One of those specialties is no longer in the catalog. Reload the page and choose again.',
-    action: 'reload',
-    actionMessageId: 'errors.actions.refresh',
-    defaultActionMessage: 'Refresh',
-  },
-  RETIRED_SPECIALTY: {
-    messageId: 'errors.retiredSpecialty',
-    defaultMessage: 'That specialty has been retired and cannot be claimed any more. Choose another one.',
-    action: 'fix_input',
-    actionMessageId: 'errors.actions.reviewFields',
-    defaultActionMessage: 'Review fields',
-  },
-
   // Booking
   SLOT_TAKEN: {
     messageId: 'errors.slotTaken',
@@ -317,8 +213,7 @@ const CATALOGUE: Record<string, Entry> = {
   },
   GUARDIANSHIP_INACTIVE: {
     messageId: 'errors.guardianshipInactive',
-    defaultMessage:
-      'You can no longer act for this person: their account has been handed over, so they now manage their own bookings and health records. Ask them to sign in and make the change from their own account.',
+    defaultMessage: 'Guardianship for this dependent is no longer active.',
     action: 'none',
   },
   DEPENDENT_NOT_A_MINOR: {
@@ -523,37 +418,6 @@ const CATALOGUE: Record<string, Entry> = {
   },
 };
 
-/** docforum-core refuses to create or settle a facility's payments while no
- * payout wallet is linked (issue #279). */
-export const FACILITY_WALLET_NOT_LINKED = 'FACILITY_WALLET_NOT_LINKED';
-
-/** docforum-core refuses to settle because the linked payout wallet has no
- * trustline for the payout asset (issue #279). */
-export const PAYEE_TRUSTLINE_MISSING = 'PAYEE_TRUSTLINE_MISSING';
-
-/** docforum-core codes that mean this facility's payout setup is incomplete
- * (issue #279). */
-export const PAYOUT_BLOCK_CODES = [FACILITY_WALLET_NOT_LINKED, PAYEE_TRUSTLINE_MISSING] as const;
-export type PayoutBlockCode = (typeof PAYOUT_BLOCK_CODES)[number];
-
-export function isPayoutBlockCode(value: string | null | undefined): value is PayoutBlockCode {
-  return Boolean(value && (PAYOUT_BLOCK_CODES as readonly string[]).includes(value));
-}
-
-/**
- * The payout-block code carried by `error`, or `null` for anything else.
- *
- * Branches only on the backend's machine-readable code (the transport exposes
- * it as `ApiError.code`, with the raw body as a fallback) — never on the
- * message text, and never by asking Stellar from the browser (hard rule 1).
- */
-export function getPayoutBlockCode(error: unknown): PayoutBlockCode | null {
-  if (!(error instanceof ApiError)) return null;
-  const bodyCode = (error.body as { code?: unknown } | undefined)?.code;
-  const code = error.code ?? (typeof bodyCode === 'string' ? bodyCode : null);
-  return isPayoutBlockCode(code) ? code : null;
-}
-
 /** HTTP-status fallback when the backend did not send a code. */
 const STATUS_CODES: Record<number, string> = {
   0: NETWORK_ERROR_CODE,
@@ -562,8 +426,6 @@ const STATUS_CODES: Record<number, string> = {
   403: 'FORBIDDEN',
   404: 'NOT_FOUND',
   409: 'CONFLICT',
-  412: 'VERSION_CONFLICT',
-  428: 'IF_MATCH_REQUIRED',
   429: 'RATE_LIMITED',
   500: 'INTERNAL_ERROR',
   502: 'SERVICE_UNAVAILABLE',

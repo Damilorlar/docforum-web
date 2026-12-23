@@ -1,7 +1,5 @@
 import { formatStroops } from '../../services/payments-service';
 import type { DisputeResolution, FulfillmentDispute } from '../../types/models';
-import type { Translator } from '../../i18n/useT';
-import { englishTranslator } from '../../i18n/englishTranslator';
 
 export const NOTES_MIN_LENGTH = 10;
 export const NOTES_MAX_LENGTH = 500;
@@ -10,13 +8,13 @@ export function normaliseNotes(notes: string): string {
   return notes.trim().replace(/\s+/g, ' ');
 }
 
-export function validateNotes(notes: string, t: Translator = englishTranslator): string | null {
+export function validateNotes(notes: string): string | null {
   const normalised = normaliseNotes(notes);
   if (normalised.length < NOTES_MIN_LENGTH) {
-    return t('adminDisputes.resolution.notesMin', 'Add at least {min} characters explaining the decision — this is the only record of why.', { min: NOTES_MIN_LENGTH });
+    return `Add at least ${NOTES_MIN_LENGTH} characters explaining the decision — this is the only record of why.`;
   }
   if (normalised.length > NOTES_MAX_LENGTH) {
-    return t('adminDisputes.resolution.notesMax', 'Keep notes under {max} characters.', { max: NOTES_MAX_LENGTH });
+    return `Keep notes under ${NOTES_MAX_LENGTH} characters.`;
   }
   return null;
 }
@@ -42,22 +40,22 @@ export interface ResolutionConsequence {
 export function resolutionConsequence(
   dispute: Pick<FulfillmentDispute, 'amountStroops' | 'asset' | 'facility' | 'patientName' | 'payment'>,
   resolution: DisputeResolution,
-  t: Translator = englishTranslator,
 ): ResolutionConsequence {
   const amountLabel = formatStroops(dispute.amountStroops, dispute.asset);
 
   if (dispute.payment.status !== 'escrowed') {
     const settled =
       dispute.payment.status === 'released'
-        ? t('adminDisputes.resolution.alreadyReleased', 'already released to the facility')
+        ? 'already released to the facility'
         : dispute.payment.status === 'refunded'
-          ? t('adminDisputes.resolution.alreadyRefunded', 'already refunded to the patient')
-          : t('adminDisputes.resolution.notHeld', 'not held in escrow');
+          ? 'already refunded to the patient'
+          : 'not held in escrow';
     return {
-      payment: t('adminDisputes.resolution.noMoneyMoves', 'No money moves: this payment was {settled}. Resolving only closes the dispute.', { settled }),
-      outcome: resolution === 'facility'
-        ? t('adminDisputes.resolution.recordedFacility', 'The dispute is recorded in {name}’s favour.', { name: dispute.facility.name })
-        : t('adminDisputes.resolution.recordedPatient', 'The dispute is recorded in {name}’s favour.', { name: dispute.patientName }),
+      payment: `No money moves: this payment was ${settled}. Resolving only closes the dispute.`,
+      outcome:
+        resolution === 'facility'
+          ? `The dispute is recorded in ${dispute.facility.name}'s favour.`
+          : `The dispute is recorded in ${dispute.patientName}'s favour.`,
       amountLabel: null,
       movesMoney: false,
     };
@@ -65,27 +63,25 @@ export function resolutionConsequence(
 
   if (resolution === 'facility') {
     return {
-      payment: t('adminDisputes.resolution.release', 'Release {amount} from escrow to {facility}.', { amount: amountLabel, facility: dispute.facility.name }),
-      outcome: t('adminDisputes.resolution.releaseOutcome', '{patient} is not refunded, and the order stays fulfilled.', { patient: dispute.patientName }),
+      payment: `Release ${amountLabel} from escrow to ${dispute.facility.name}.`,
+      outcome: `${dispute.patientName} is not refunded, and the order stays fulfilled.`,
       amountLabel,
       movesMoney: true,
     };
   }
 
   return {
-    payment: t('adminDisputes.resolution.refund', 'Refund {amount} from escrow to {patient}.', { amount: amountLabel, patient: dispute.patientName }),
-    outcome: t('adminDisputes.resolution.refundOutcome', '{facility} is not paid for this order.', { facility: dispute.facility.name }),
+    payment: `Refund ${amountLabel} from escrow to ${dispute.patientName}.`,
+    outcome: `${dispute.facility.name} is not paid for this order.`,
     amountLabel,
     movesMoney: true,
   };
 }
 
-export function resolutionLabel(resolution: DisputeResolution, t: Translator = englishTranslator): string {
-  return resolution === 'facility' ? t('adminDisputes.party.facility', 'facility') : t('adminDisputes.party.patient', 'patient');
+export function resolutionLabel(resolution: DisputeResolution): string {
+  return resolution === 'facility' ? 'facility' : 'patient';
 }
 
-export function resolutionTitle(resolution: DisputeResolution, t: Translator = englishTranslator): string {
-  return resolution === 'facility'
-    ? t('adminDisputes.resolution.titleFacility', 'Resolve for facility')
-    : t('adminDisputes.resolution.titlePatient', 'Resolve for patient');
+export function resolutionTitle(resolution: DisputeResolution): string {
+  return resolution === 'facility' ? 'Resolve for facility' : 'Resolve for patient';
 }

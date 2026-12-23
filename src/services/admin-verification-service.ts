@@ -28,30 +28,19 @@ import type {
   VerificationQueueItem,
 } from '../types/models';
 
-export type VerificationQueueKind = 'profile' | 'specialty';
-
-export interface VerificationQueueQuery {
-  /** `profile` (default) for doctor applications, `specialty` for claims. */
-  kind?: VerificationQueueKind;
-  /** Specialty id filter; core accepts it for either kind. */
-  specialtyId?: string | null;
-  cursor?: string | null;
-}
-
-/** Real `GET /admin/doctors/verification-queue`, oldest first server-side —
- * the console trusts core's order and never re-sorts loaded pages. */
+/** The pending queue, oldest first server-side (the console re-sorts every
+ * loaded page anyway so "oldest first" holds across cursor pages). */
 export function listVerifications(
-  query: VerificationQueueQuery,
+  query: { cursor?: string | null },
   accessToken: string,
   signal?: AbortSignal,
 ): Promise<CursorPage<VerificationQueueItem>> {
-  const params = new URLSearchParams({ kind: query.kind ?? 'profile' });
-  if (query.specialtyId) params.set('specialty', query.specialtyId);
+  const params = new URLSearchParams({ status: 'pending' });
   if (query.cursor) params.set('cursor', query.cursor);
-  return apiFetch<CursorPage<VerificationQueueItem>>(
-    `/admin/doctors/verification-queue?${params.toString()}`,
-    { accessToken, signal },
-  );
+  return apiFetch<CursorPage<VerificationQueueItem>>(`/admin/verifications?${params.toString()}`, {
+    accessToken,
+    signal,
+  });
 }
 
 export function getVerification(
@@ -104,31 +93,32 @@ export type ClaimAge = '24h' | '72h' | '168h';
 export interface SpecialtyClaimQuery {
   /** Server-side specialty filter; omitted means every specialty. */
   specialtyId?: string | null;
-  /** Legacy age filter no longer sent to core (the real queue has no
-   * older-than parameter); kept on the type for existing callers. */
+  /** Only claims at least this old; omitted means any age. */
   olderThan?: ClaimAge | null;
   cursor?: string | null;
 }
 
-/** Real `GET /admin/doctors/verification-queue?kind=specialty`, oldest
- * first, with the specialty filter passed through as `specialty=`. The
- * console groups the flat rows by doctor client-side. */
+/** Assumed contract (docforum-core#51 names
+ * `GET /admin/specialty-verifications?status=pending` but not its envelope):
+ * flat per-claim rows, oldest first, in the same `{items, nextCursor}`
+ * envelope as the other admin listings. The console groups by doctor
+ * client-side — each row is one doctor↔specialty pair. */
 export function listSpecialtyClaims(
   query: SpecialtyClaimQuery,
   accessToken: string,
   signal?: AbortSignal,
 ): Promise<CursorPage<SpecialtyClaim>> {
-  const params = new URLSearchParams({ kind: 'specialty' });
-  if (query.specialtyId) params.set('specialty', query.specialtyId);
+  const params = new URLSearchParams({ status: 'pending' });
+  if (query.specialtyId) params.set('specialtyId', query.specialtyId);
+  if (query.olderThan) params.set('olderThan', query.olderThan);
   if (query.cursor) params.set('cursor', query.cursor);
-  return apiFetch<CursorPage<SpecialtyClaim>>(
-    `/admin/doctors/verification-queue?${params.toString()}`,
-    { accessToken, signal },
-  );
+  return apiFetch<CursorPage<SpecialtyClaim>>(`/admin/specialty-verifications?${params.toString()}`, {
+    accessToken,
+    signal,
+  });
 }
 
-/** The supporting document behind one claim, as the file itself. ASSUMED
- * route: core's queue does not expose a credential download yet. Fetched as
+/** The supporting document behind one claim, as the file itself. Fetched as
  * a blob so the bearer token never lands in a link href. */
 export function fetchClaimCredential(claimId: string, accessToken: string, signal?: AbortSignal): Promise<Blob> {
   return apiFetchBlob(`/admin/specialty-verifications/${encodeURIComponent(claimId)}/credential`, {
@@ -137,23 +127,18 @@ export function fetchClaimCredential(claimId: string, accessToken: string, signa
   });
 }
 
-/** Real `PATCH /doctors/:doctorProfileId/specialties/:specialtyId/verification`.
- * The body is `{ status, rejectionReason? }`; a rejection reason is required
- * (up to 200 characters) and shown to the doctor. */
+/** Approve or reject one claim. `reason` is required for rejections — the
+ * doctor is told what to fix or resubmit — and optional on approval. */
 export function reviewSpecialtyClaim(
-  doctorProfileId: string,
-  specialtyId: string,
+  claimId: string,
   input: ReviewSpecialtyClaimInput,
   accessToken: string,
 ): Promise<SpecialtyClaim> {
-  const body: { status: 'verified' | 'rejected'; rejectionReason?: string } = {
-    status: input.decision === 'approve' ? 'verified' : 'rejected',
-  };
-  if (input.decision === 'reject' && input.reason) body.rejectionReason = input.reason;
-  return apiFetch<SpecialtyClaim>(
-    `/doctors/${encodeURIComponent(doctorProfileId)}/specialties/${encodeURIComponent(specialtyId)}/verification`,
-    { method: 'PATCH', body, accessToken },
-  );
+  return apiFetch<SpecialtyClaim>(`/admin/specialty-verifications/${encodeURIComponent(claimId)}`, {
+    method: 'PATCH',
+    body: input,
+    accessToken,
+  });
 }
 
 /** Specialty catalog for the filter dropdown (assumed — docforum-core#23's

@@ -1,9 +1,8 @@
 import { useId, useState } from 'react';
 import { Button } from '../../../components/Button';
-import { useOptionalT } from '../../../i18n/useOptionalT';
 import { useTimeZone } from '../../../i18n/TimeZoneProvider';
 import { formatTime } from '../../../i18n/time-zone';
-import { useJobs, useOutboxDeadLetters, useReadiness } from '../hooks/useSystemHealth';
+import { useJobs, useOutboxSummary, useReadiness } from '../hooks/useSystemHealth';
 import { REFRESH_INTERVAL_MS } from '../status';
 import { JobsPanel } from './JobsPanel';
 import { ReadinessPanel } from './ReadinessPanel';
@@ -20,11 +19,10 @@ import styles from './SystemHealth.module.css';
  * fails on its own — a missing outbox endpoint doesn't hide the jobs.
  */
 export function SystemHealthConsole() {
-  const t = useOptionalT().t;
   const titleId = useId();
   const readiness = useReadiness();
   const jobs = useJobs();
-  const outbox = useOutboxDeadLetters();
+  const outbox = useOutboxSummary();
   const [runTarget, setRunTarget] = useState<BackgroundJob | null>(null);
   const { timeZone } = useTimeZone();
 
@@ -44,13 +42,11 @@ export function SystemHealthConsole() {
       <header className={styles.header}>
         <div>
           <h1 id={titleId} className={styles.title}>
-            {t('adminSystem.title', 'System health')}
+            System health
           </h1>
           <p className={styles.subtitle}>
-            {t(
-              'adminSystem.subtitle',
-              'Whether docforum-core is ready to serve, how its background jobs are doing, and anything stuck in the outbox.',
-            )}
+            Whether docforum-core is ready to serve, how its background jobs are doing, and anything stuck in the
+            outbox.
           </p>
         </div>
         <div className={styles.refresh}>
@@ -58,25 +54,21 @@ export function SystemHealthConsole() {
           <p className={styles.refreshText}>
             {lastUpdated > 0 ? (
               <>
-                {t('adminSystem.updated', 'Updated')}{' '}
+                Updated{' '}
                 <time dateTime={new Date(lastUpdated).toISOString()}>
                   {formatTime(lastUpdated, timeZone, { hour: '2-digit', minute: '2-digit', second: '2-digit' }, 'en-GB')}
                 </time>
               </>
             ) : (
-              t('adminSystem.notLoadedYet', 'Not loaded yet')
+              'Not loaded yet'
             )}
-            {fetching && ` · ${t('adminSystem.refreshing', 'refreshing…')}`}
+            {fetching && ' · refreshing…'}
           </p>
           <p className={styles.refreshHint}>
-            {t(
-              'adminSystem.refreshHint',
-              'Refreshes every {seconds} seconds while this tab is visible.',
-              { seconds: REFRESH_INTERVAL_MS / 1000 },
-            )}
+            Refreshes every {REFRESH_INTERVAL_MS / 1000} seconds while this tab is visible.
           </p>
           <Button variant="secondary" onClick={refreshAll} disabled={fetching}>
-            {t('adminSystem.refreshNow', 'Refresh now')}
+            Refresh now
           </Button>
         </div>
       </header>

@@ -6,11 +6,7 @@ import { notFound, paramId, respond } from '../helpers';
 export const careThreadHandlers = [
   http.get(
     '*/patients/:profileId/care-threads',
-    // Scoped to the acting profile: a guardian must never see a dependent's
-    // thread under their own name, or vice versa (issue #295).
-    respond('list', ({ params }) =>
-      db.careThreads.filter((thread) => thread.patientProfileId === paramId(params, 'profileId')),
-    ),
+    respond('list', () => db.careThreads),
   ),
 
   http.get(

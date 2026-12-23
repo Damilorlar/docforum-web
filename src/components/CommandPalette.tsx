@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from './Dialog';
 import styles from './CommandPalette.module.css';
-import { preloadRoute } from '../routes/lazy';
 
 export interface CommandPaletteAction {
   id: string;
   label: string;
   category: 'navigation' | 'context';
   shortcut?: string;
-  /** Where `run` navigates, if anywhere: its page code is preloaded while
-   * the action is highlighted (issue #469). */
-  path?: string;
   run: () => void;
 }
 
@@ -41,11 +37,6 @@ export function CommandPalette({ actions, open, onClose }: CommandPaletteProps) 
   }, [open]);
 
   const highlighted = filtered[focusedIndex];
-  const highlightedPath = open ? highlighted?.path : undefined;
-
-  useEffect(() => {
-    if (highlightedPath) preloadRoute(highlightedPath);
-  }, [highlightedPath]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -136,7 +127,6 @@ export function CommandPalette({ actions, open, onClose }: CommandPaletteProps) 
           filtered.map((action, index) => {
             const isFocused = index === focusedIndex;
             return (
-              // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- keyboard selection is handled via aria-activedescendant on the palette input (https://github.com/DocForum/docforum-web/issues/458)
               <li
                 key={action.id}
                 role="option"

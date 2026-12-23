@@ -1,6 +1,5 @@
 import { type FormEvent, useState } from 'react';
 import { TextField } from '../../../components/TextField';
-import { PasswordInput } from '../../../components/PasswordField';
 import { Button } from '../../../components/Button';
 import { FormError } from '../../../components/FormError';
 import { useT } from '../../../i18n/useT';
@@ -51,36 +50,29 @@ export function ClaimAccountForm({ token }: Props) {
       <p className={styles.description}>
         {t('claim.description', 'Your guardian has invited you to take over your health record. Set up your login below.')}
       </p>
-      <p className={styles.requiredNote}>
-        {t('common.requiredFieldsNote', 'Fields marked * are required.')}
-      </p>
       <TextField
         label={t('claim.email', 'Email')}
         type="email"
-        autoComplete="email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         error={fieldErrors.email}
         required
-        requiredMarker
       />
-      <PasswordInput
+      <TextField
         label={t('claim.password', 'Password')}
-        autoComplete="new-password"
+        type="password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         error={fieldErrors.password}
         required
-        requiredMarker
       />
-      <PasswordInput
+      <TextField
         label={t('claim.confirmPassword', 'Confirm password')}
-        autoComplete="new-password"
+        type="password"
         value={confirmPassword}
         onChange={(e) => setConfirmPassword(e.target.value)}
         error={fieldErrors.confirmPassword}
         required
-        requiredMarker
       />
       <FormError message={errorMessage(claimMutation.error)} />
       <Button type="submit" loading={claimMutation.isPending}>

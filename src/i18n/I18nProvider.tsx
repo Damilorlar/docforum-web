@@ -12,15 +12,14 @@ import { DEFAULT_LOCALE } from './locales';
  * (English), so there is never a blank frame or a blocking spinner.
  */
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const { formattingLocale, currentDirection } = useLocaleStore();
-  const patientLocale = formattingLocale.startsWith('en') ? 'en' : 'es';
+  const locale = useLocaleStore((state) => state.locale);
   const [messages, setMessages] = useState<Messages>({});
 
   useEffect(() => {
     let cancelled = false;
     setMessages((current) => (Object.keys(current).length === 0 ? current : {}));
 
-    loadMessagesWithFallback(patientLocale)
+    loadMessagesWithFallback(locale)
       .then((loaded) => {
         if (!cancelled) setMessages(loaded);
       })
@@ -33,18 +32,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [patientLocale]);
+  }, [locale]);
 
   useEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.lang = formattingLocale;
-      document.documentElement.dir = currentDirection();
-    }
-  }, [formattingLocale]);
+    if (typeof document !== 'undefined') document.documentElement.lang = locale;
+  }, [locale]);
 
   return (
     <IntlProvider
-      locale={formattingLocale}
+      locale={locale}
       defaultLocale={DEFAULT_LOCALE}
       messages={messages}
       // Missing ids intentionally fall back to defaultMessage; the CI check

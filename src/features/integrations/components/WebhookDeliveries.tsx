@@ -1,13 +1,8 @@
-/* eslint-disable no-restricted-syntax -- Existing DEFAULT_MOCK_* fixture tracked by #299; it moves to src/mocks/ or goes when the real endpoint lands. */
-import { useIntl } from 'react-intl';
 import { Spinner } from '../../../components/Spinner';
 import { Button } from '../../../components/Button';
 import { useWebhookDeliveries, useRedeliverWebhook } from '../hooks/useIntegrations';
-import { useT } from '../../../i18n/useT';
-import { webhookEventDescription } from '../webhook-events';
 import type { WebhookDelivery, WebhookDeliveryStatus } from '../../../types/models';
 import styles from './Integrations.module.css';
-import { formatInstant } from '../../../i18n/format';
 
 // Fallback data for preview/development
 export const DEFAULT_MOCK_DELIVERIES: WebhookDelivery[] = [
@@ -36,7 +31,6 @@ export const DEFAULT_MOCK_DELIVERIES: WebhookDelivery[] = [
 ];
 
 function StatusPill({ status }: { status: WebhookDeliveryStatus }) {
-  const t = useT();
   const className =
     status === 'success'
       ? styles.statusSuccess
@@ -44,14 +38,7 @@ function StatusPill({ status }: { status: WebhookDeliveryStatus }) {
         ? styles.statusFailed
         : styles.statusPending;
 
-  const label =
-    status === 'success'
-      ? t('integrations.delivery.statusSuccess', 'success')
-      : status === 'failed'
-        ? t('integrations.delivery.statusFailed', 'failed')
-        : t('integrations.delivery.statusPending', 'pending');
-
-  return <span className={`${styles.statusPill} ${className}`}>{label}</span>;
+  return <span className={`${styles.statusPill} ${className}`}>{status}</span>;
 }
 
 interface WebhookDeliveriesProps {
@@ -60,8 +47,6 @@ interface WebhookDeliveriesProps {
 }
 
 export function WebhookDeliveries({ facilityId, endpointId }: WebhookDeliveriesProps) {
-  const t = useT();
-  const { locale } = useIntl();
   const { data: deliveriesData, isLoading } = useWebhookDeliveries(facilityId, endpointId);
   const redeliverMutation = useRedeliverWebhook(facilityId);
 
@@ -82,7 +67,7 @@ export function WebhookDeliveries({ facilityId, endpointId }: WebhookDeliveriesP
   if (deliveries.length === 0) {
     return (
       <div className={styles.emptyState} style={{ padding: 'var(--space-4)' }}>
-        {t('integrations.delivery.empty', 'No deliveries yet. Send a test event to see delivery history.')}
+        No deliveries yet. Send a test event to see delivery history.
       </div>
     );
   }
@@ -90,25 +75,25 @@ export function WebhookDeliveries({ facilityId, endpointId }: WebhookDeliveriesP
   return (
     <div>
       <div className={styles.deliveriesHeader}>
-        <h3>{t('integrations.delivery.recent', 'Recent deliveries')}</h3>
+        <h3>Recent deliveries</h3>
       </div>
       <div className={styles.tableWrapper}>
         <table className={styles.dataTable}>
           <thead>
             <tr>
-              <th>{t('integrations.delivery.colEvent', 'Event')}</th>
-              <th>{t('integrations.delivery.colStatus', 'Status')}</th>
-              <th>{t('integrations.delivery.colResponse', 'Response')}</th>
-              <th>{t('integrations.delivery.colAttempts', 'Attempts')}</th>
-              <th>{t('integrations.delivery.colDelivered', 'Delivered')}</th>
-              <th>{t('integrations.common.actions', 'Actions')}</th>
+              <th>Event</th>
+              <th>Status</th>
+              <th>Response</th>
+              <th>Attempts</th>
+              <th>Delivered</th>
+              <th aria-label="Actions" />
             </tr>
           </thead>
           <tbody>
             {deliveries.map((delivery) => (
               <tr key={delivery.id}>
                 <td>
-                  <code style={{ fontSize: 'var(--text-xs)' }} title={webhookEventDescription(t, delivery.event)}>{delivery.event}</code>
+                  <code style={{ fontSize: 'var(--text-xs)' }}>{delivery.event}</code>
                 </td>
                 <td>
                   <StatusPill status={delivery.status} />
@@ -118,13 +103,15 @@ export function WebhookDeliveries({ facilityId, endpointId }: WebhookDeliveriesP
                     <span style={{ color: 'var(--color-text-muted)' }}>—</span>
                   )}
                   {delivery.errorMessage && (
-                    <div className={styles.deliveryError}>{delivery.errorMessage}</div>
+                    <div style={{ fontSize: 'var(--text-xs)', color: '#b3261e', marginTop: '0.15rem' }}>
+                      {delivery.errorMessage}
+                    </div>
                   )}
                 </td>
                 <td>{delivery.attemptCount}</td>
                 <td>
                   {delivery.deliveredAt
-                    ? formatInstant(delivery.deliveredAt, { hour: '2-digit', minute: '2-digit' }, locale)
+                    ? new Date(delivery.deliveredAt).toLocaleTimeString()
                     : '—'}
                 </td>
                 <td className={styles.actionCell}>
@@ -137,7 +124,7 @@ export function WebhookDeliveries({ facilityId, endpointId }: WebhookDeliveriesP
                         redeliverMutation.variables?.deliveryId === delivery.id
                       }
                     >
-                      {t('integrations.delivery.redeliver', 'Redeliver')}
+                      Redeliver
                     </Button>
                   )}
                 </td>

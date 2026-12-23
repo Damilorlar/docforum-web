@@ -19,12 +19,16 @@ interface Meta {
 
 type StoryObj = { render: () => ReactNode };
 
-const meta: Meta = {
+function defineMeta(meta: Meta): Meta {
+  return meta;
+}
+
+const meta = defineMeta({
   title: 'Components/States',
   component: Skeleton,
   decorators: [(story) => <MemoryRouter>{story()}</MemoryRouter>],
   tags: ['autodocs'],
-};
+});
 
 export default meta;
 

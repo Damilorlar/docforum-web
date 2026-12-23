@@ -16,7 +16,6 @@
 import type {
   Appointment,
   AuditEvent,
-  AvailabilitySlot,
   BackgroundJob,
   CareThread,
   Closure,
@@ -101,19 +100,6 @@ export function makeAppointment(overrides: Partial<Appointment> = {}): Appointme
     checkInAt: null,
     startedAt: null,
     completedAt: null,
-    ...overrides,
-  };
-}
-
-export function makeAvailabilitySlot(overrides: Partial<AvailabilitySlot> = {}): AvailabilitySlot {
-  return {
-    id: nextId('slt'),
-    doctorProfileId: 'prf-doctor-test',
-    status: 'open',
-    startTime: '2026-10-22T09:00:00.000Z',
-    endTime: '2026-10-22T09:30:00.000Z',
-    createdAt: '2026-10-01T09:00:00.000Z',
-    updatedAt: '2026-10-01T09:00:00.000Z',
     ...overrides,
   };
 }

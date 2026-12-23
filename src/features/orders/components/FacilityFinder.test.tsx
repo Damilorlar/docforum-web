@@ -11,13 +11,6 @@ import type {
 
 vi.mock('../../../services/facility-service');
 
-// Dates are relative to now: the "price changed on" note only shows for a
-// change inside RECENT_PRICE_CHANGE_DAYS (30), so literal dates expire.
-const DAY_MS = 24 * 60 * 60 * 1000;
-const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS).toISOString();
-const RECENT_CHANGE = daysAgo(5);
-const OLD_PRICE = daysAgo(100);
-
 const mockFacilities: FacilityWithDistance[] = [
   {
     id: 'fac-1',
@@ -54,7 +47,7 @@ const mockFacilities: FacilityWithDistance[] = [
 const eligibleFacilities: EligibleFacility[] = [
   {
     ...mockFacilities[0],
-    price: { amountStroops: '250000000', effectiveFrom: RECENT_CHANGE },
+    price: { amountStroops: '250000000', effectiveFrom: '2026-11-10T00:00:00.000Z' },
     priceOnRequest: false,
   },
   {
@@ -74,7 +67,7 @@ const eligibleFacilities: EligibleFacility[] = [
       longitude: -0.1,
     },
     distanceKm: 1.4,
-    price: { amountStroops: '180000000', effectiveFrom: OLD_PRICE },
+    price: { amountStroops: '180000000', effectiveFrom: '2026-09-01T00:00:00.000Z' },
     priceOnRequest: false,
   },
 ];
@@ -87,8 +80,8 @@ const priceHistory: FacilityPrice[] = [
     catalogItemName: 'Amoxicillin 500mg',
     asset: 'XLM',
     amountStroops: '200000000',
-    effectiveFrom: OLD_PRICE,
-    createdAt: OLD_PRICE,
+    effectiveFrom: '2026-09-01T00:00:00.000Z',
+    createdAt: '2026-09-01T00:00:00.000Z',
   },
   {
     id: 'prc-fac-1-current',
@@ -97,8 +90,8 @@ const priceHistory: FacilityPrice[] = [
     catalogItemName: 'Amoxicillin 500mg',
     asset: 'XLM',
     amountStroops: '250000000',
-    effectiveFrom: RECENT_CHANGE,
-    createdAt: RECENT_CHANGE,
+    effectiveFrom: '2026-11-10T00:00:00.000Z',
+    createdAt: '2026-11-10T00:00:00.000Z',
   },
 ];
 

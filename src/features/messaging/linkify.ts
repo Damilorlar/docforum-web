@@ -36,17 +36,6 @@ function trimTrailing(value: string): string {
   }
 }
 
-/** False for a bare scheme or a URL with no valid host ("https://..."), which
- * would otherwise render as a dead link. */
-function isLinkable(url: string): boolean {
-  try {
-    new URL(url);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function linkify(body: string): MessageSegment[] {
   if (!body) return [];
 
@@ -57,8 +46,7 @@ export function linkify(body: string): MessageSegment[] {
     const index = match.index ?? 0;
     const raw = match[0];
     const url = trimTrailing(raw);
-    // Left unconsumed, so it becomes part of the next text segment.
-    if (!isLinkable(url)) continue;
+    if (!url) continue;
 
     if (index > cursor) {
       segments.push({ kind: 'text', text: body.slice(cursor, index) });

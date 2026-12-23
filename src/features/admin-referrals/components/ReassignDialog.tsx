@@ -3,8 +3,6 @@ import { Button } from '../../../components/Button';
 import { FormError } from '../../../components/FormError';
 import { Spinner } from '../../../components/Spinner';
 import { ApiError } from '../../../services/api-client';
-import { useOptionalT } from '../../../i18n/useOptionalT';
-import type { Translator } from '../../../i18n/useT';
 import { useReassignCandidates, useReassignReferral } from '../hooks/useStuckReferrals';
 import { chainDoctorIds, eligibleCandidates } from '../eligibility';
 import { describeActionError } from '../errors';
@@ -23,10 +21,8 @@ interface ReassignDialogProps {
   onConflict: (message: string) => void;
 }
 
-function describeAvailability(doctor: DoctorAvailability, timeZone: string, t: Translator): string {
-  if (doctor.openSlotCount <= 0 || !doctor.nextAvailableAt) {
-    return t('adminReferrals.reassign.noSlots', 'No open slots in the next 7 days');
-  }
+function describeAvailability(doctor: DoctorAvailability, timeZone: string): string {
+  if (doctor.openSlotCount <= 0 || !doctor.nextAvailableAt) return 'No open slots in the next 7 days';
   const next = new Date(doctor.nextAvailableAt);
   const nextLabel = Number.isNaN(next.getTime())
     ? doctor.nextAvailableAt
@@ -37,15 +33,11 @@ function describeAvailability(doctor: DoctorAvailability, timeZone: string, t: T
         hour: '2-digit',
         minute: '2-digit',
       });
-  return t(
-    'adminReferrals.reassign.availability',
-    '{count, plural, one {# open slot} other {# open slots}} in the next 7 days · next {next}',
-    { count: doctor.openSlotCount, next: nextLabel },
-  );
+  const slots = doctor.openSlotCount === 1 ? '1 open slot' : `${doctor.openSlotCount} open slots`;
+  return `${slots} in the next 7 days · next ${nextLabel}`;
 }
 
 export function ReassignDialog({ referral, onClose, onReassigned, onConflict }: ReassignDialogProps) {
-  const t = useOptionalT().t;
   const groupName = useId();
   const { timeZone } = useTimeZone();
   const specialty = referral.targetSpecialty.name;
@@ -68,10 +60,8 @@ export function ReassignDialog({ referral, onClose, onReassigned, onConflict }: 
   const selected = eligible.find((doctor) => doctor.id === doctorId) ?? null;
 
   const handleSubmit = async () => {
-    const nextReasonError = validateReason(reason, t);
-    const nextPickError = selected
-      ? null
-      : t('adminReferrals.reassign.chooseDoctor', 'Choose a doctor to reassign to.');
+    const nextReasonError = validateReason(reason);
+    const nextPickError = selected ? null : 'Choose a doctor to reassign to.';
     setReasonError(nextReasonError);
     setPickError(nextPickError);
     setFailure(null);
@@ -88,7 +78,7 @@ export function ReassignDialog({ referral, onClose, onReassigned, onConflict }: 
       });
       onReassigned(selected);
     } catch (error) {
-      const outcome = describeActionError(error, 'reassign', t);
+      const outcome = describeActionError(error, 'reassign');
       if (outcome.kind === 'conflict') onConflict(outcome.message);
       else setFailure(outcome.message);
     }
@@ -99,7 +89,7 @@ export function ReassignDialog({ referral, onClose, onReassigned, onConflict }: 
     picker = (
       <div className={styles.inlineStatus} role="status">
         <Spinner size={16} />
-        <span>{t('adminReferrals.reassign.loadingDoctors', 'Loading verified {specialty} doctors…', { specialty })}</span>
+        <span>Loading verified {specialty} doctors…</span>
       </div>
     );
   } else if (candidates.error) {
@@ -108,15 +98,12 @@ export function ReassignDialog({ referral, onClose, onReassigned, onConflict }: 
       <div className={styles.inlineError} role="alert">
         <p>
           {notServed
-            ? t(
-                'adminReferrals.reassign.notServed',
-                "docforum-core can't list doctors for reassignment yet (docforum-core#68).",
-              )
-            : t('adminReferrals.reassign.loadFailed', "Couldn't load doctors for this specialty.")}
+            ? "docforum-core can't list doctors for reassignment yet (docforum-core#68)."
+            : "Couldn't load doctors for this specialty."}
         </p>
         {!notServed && (
           <Button type="button" variant="secondary" onClick={() => void candidates.refetch()}>
-            {t('adminReferrals.reassign.tryAgain', 'Try again')}
+            Try again
           </Button>
         )}
       </div>
@@ -124,19 +111,14 @@ export function ReassignDialog({ referral, onClose, onReassigned, onConflict }: 
   } else if (eligible.length === 0) {
     picker = (
       <p className={styles.inlineEmpty}>
-        {t(
-          'adminReferrals.reassign.noCandidates',
-          'No other verified {specialty} doctor can take this referral. Cancel it instead, or verify a doctor in this specialty first.',
-          { specialty },
-        )}
+        No other verified {specialty} doctor can take this referral. Cancel it instead, or verify a doctor in this
+        specialty first.
       </p>
     );
   } else {
     picker = (
       <fieldset className={styles.picker} aria-describedby={pickError ? `${groupName}-error` : undefined}>
-        <legend className={styles.fieldLabel}>
-          {t('adminReferrals.reassign.verifiedDoctors', 'Verified {specialty} doctors', { specialty })}
-        </legend>
+        <legend className={styles.fieldLabel}>Verified {specialty} doctors</legend>
         <ul className={styles.candidateList}>
           {eligible.map((doctor) => (
             <li key={doctor.id}>
@@ -155,12 +137,10 @@ export function ReassignDialog({ referral, onClose, onReassigned, onConflict }: 
                 <span className={styles.candidateText}>
                   <span className={styles.candidateName}>{doctor.fullName}</span>
                   <span className={doctor.openSlotCount > 0 ? styles.availability : styles.availabilityNone}>
-                    {describeAvailability(doctor, timeZone, t)}
+                    {describeAvailability(doctor, timeZone)}
                   </span>
                   {inChain.has(doctor.id) && (
-                    <span className={styles.chainWarning}>
-                      {t('adminReferrals.reassign.inChain', "Already in this referral's chain")}
-                    </span>
+                    <span className={styles.chainWarning}>Already in this referral's chain</span>
                   )}
                 </span>
               </label>
@@ -176,19 +156,14 @@ export function ReassignDialog({ referral, onClose, onReassigned, onConflict }: 
     );
   }
 
-  const currentDoctor = referral.targetDoctor?.fullName ?? t('adminReferrals.reassign.noDoctor', 'no doctor');
-
   return (
     <ActionDialog
-      title={t('adminReferrals.reassign.title', 'Reassign referral')}
+      title="Reassign referral"
       description={
         <p>
-          {t(
-            'adminReferrals.reassign.description',
-            "Hand this {specialty} referral to another verified doctor in the same specialty. The referral's clinical snapshot doesn't change. Currently with:",
-            { specialty },
-          )}{' '}
-          <strong>{currentDoctor}</strong>.
+          Hand this {specialty} referral to another verified doctor in the same specialty. The referral's clinical
+          snapshot doesn't change. Currently with:{' '}
+          <strong>{referral.targetDoctor?.fullName ?? 'no doctor'}</strong>.
         </p>
       }
       busy={reassign.isPending}
@@ -197,12 +172,10 @@ export function ReassignDialog({ referral, onClose, onReassigned, onConflict }: 
       actions={
         <>
           <Button type="button" variant="secondary" onClick={onClose} disabled={reassign.isPending}>
-            {t('adminReferrals.reassign.back', 'Back')}
+            Back
           </Button>
           <Button type="submit" loading={reassign.isPending} disabled={eligible.length === 0}>
-            {reassign.isPending
-              ? t('adminReferrals.reassign.reassigning', 'Reassigning…')
-              : t('adminReferrals.reassign.submit', 'Reassign referral')}
+            {reassign.isPending ? 'Reassigning…' : 'Reassign referral'}
           </Button>
         </>
       }
@@ -210,15 +183,12 @@ export function ReassignDialog({ referral, onClose, onReassigned, onConflict }: 
       {picker}
       {ineligibleCount > 0 && (
         <p className={styles.fieldHint}>
-          {t(
-            'adminReferrals.reassign.ineligible',
-            '{count, plural, one {# doctor} other {# doctors}} returned by docforum-core {count, plural, one {was} other {were}} hidden because they aren’t verified in {specialty}.',
-            { count: ineligibleCount, specialty },
-          )}
+          {ineligibleCount === 1 ? '1 doctor' : `${ineligibleCount} doctors`} returned by docforum-core{' '}
+          {ineligibleCount === 1 ? 'was' : 'were'} hidden because they aren't verified in {specialty}.
         </p>
       )}
       <ReasonField
-        label={t('adminReferrals.reassign.reasonLabel', 'Reason for reassigning')}
+        label="Reason for reassigning"
         value={reason}
         onChange={(value) => {
           setReason(value);

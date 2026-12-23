@@ -4,7 +4,6 @@ import { FormError } from '../../../components/FormError';
 import { Spinner } from '../../../components/Spinner';
 import { useConfirmReceipt, useReportProblem } from '../hooks/useOrder';
 import type { DisputeReason, OrderConfirmationWindow } from '../../../types/models';
-import { useT } from '../../../i18n/useT';
 import styles from './OrderConfirmPanel.module.css';
 
 interface OrderConfirmPanelProps {
@@ -13,25 +12,25 @@ interface OrderConfirmPanelProps {
   confirmationWindow: OrderConfirmationWindow;
 }
 
-const REASON_OPTIONS: DisputeReason[] = [
-  'not_received',
-  'wrong_item',
-  'incomplete',
-  'damaged',
-  'other',
+const REASON_OPTIONS: { value: DisputeReason; label: string }[] = [
+  { value: 'not_received', label: 'I did not receive this order' },
+  { value: 'wrong_item', label: 'Wrong item was dispensed' },
+  { value: 'incomplete', label: 'Order was incomplete' },
+  { value: 'damaged', label: 'Item was damaged' },
+  { value: 'other', label: 'Other problem' },
 ];
 
-function formatDeadline(deadlineAt: string, t: ReturnType<typeof useT>): string {
+function formatDeadline(deadlineAt: string): string {
   const deadline = new Date(deadlineAt);
   const now = new Date();
   const diffMs = deadline.getTime() - now.getTime();
   const hourMs = 1000 * 60 * 60;
 
   if (diffMs < 0) {
-    return t('orders.confirm.deadline.closed', 'The confirmation window has closed.');
+    return 'The confirmation window has closed.';
   }
   if (diffMs < hourMs) {
-    return t('orders.confirm.deadline.lessThanHour', 'Less than 1 hour remaining');
+    return 'Less than 1 hour remaining';
   }
 
   // Round to the nearest hour so "24 hours from now" (minus render time)
@@ -39,47 +38,21 @@ function formatDeadline(deadlineAt: string, t: ReturnType<typeof useT>): string 
   const diffHours = Math.round(diffMs / hourMs);
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays > 0) {
-    return t(
-      'orders.confirm.deadline.days',
-      '{count, plural, one {# day remaining} other {# days remaining}}',
-      { count: diffDays },
-    );
+    return `${diffDays} day${diffDays > 1 ? 's' : ''} remaining`;
   }
-  return t(
-    'orders.confirm.deadline.hours',
-    '{count, plural, one {# hour remaining} other {# hours remaining}}',
-    { count: diffHours },
-  );
+  return `${diffHours} hour${diffHours > 1 ? 's' : ''} remaining`;
 }
 
-function inactionDescription(
-  consequence: OrderConfirmationWindow['inactionConsequence'],
-  t: ReturnType<typeof useT>,
-): string {
+function inactionDescription(consequence: OrderConfirmationWindow['inactionConsequence']): string {
   switch (consequence) {
     case 'auto_confirm':
-      return t('orders.confirm.inaction.autoConfirm', 'If you take no action, this order will be automatically confirmed as received.');
+      return 'If you take no action, this order will be automatically confirmed as received.';
     case 'escrow_held':
-      return t('orders.confirm.inaction.escrowHeld', 'If you take no action, the payment will remain held in escrow pending review.');
+      return 'If you take no action, the payment will remain held in escrow pending review.';
     case 'refund_pending':
-      return t('orders.confirm.inaction.refundPending', 'If you take no action, a refund process will be initiated.');
+      return 'If you take no action, a refund process will be initiated.';
     default:
-      return t('orders.confirm.inaction.default', 'Please confirm or report a problem within the time window.');
-  }
-}
-
-function reasonLabel(reason: DisputeReason, t: ReturnType<typeof useT>): string {
-  switch (reason) {
-    case 'not_received':
-      return t('orders.confirm.reason.notReceived', 'I did not receive this order');
-    case 'wrong_item':
-      return t('orders.confirm.reason.wrongItem', 'Wrong item was dispensed');
-    case 'incomplete':
-      return t('orders.confirm.reason.incomplete', 'Order was incomplete');
-    case 'damaged':
-      return t('orders.confirm.reason.damaged', 'Item was damaged');
-    case 'other':
-      return t('orders.confirm.reason.other', 'Other problem');
+      return 'Please confirm or report a problem within the time window.';
   }
 }
 
@@ -88,7 +61,6 @@ export function OrderConfirmPanel({
   updatedAt,
   confirmationWindow,
 }: OrderConfirmPanelProps) {
-  const t = useT();
   const [showReportDialog, setShowReportDialog] = useState(false);
   const [reportReason, setReportReason] = useState<DisputeReason | null>(null);
   const [reportDescription, setReportDescription] = useState('');
@@ -107,18 +79,18 @@ export function OrderConfirmPanel({
         expectedUpdatedAt: updatedAt,
       });
     } catch {
-      setError(t('orders.confirm.error.confirm', 'Failed to confirm receipt. Please try again.'));
+      setError('Failed to confirm receipt. Please try again.');
     }
   }
 
   async function handleReport() {
     setError(null);
     if (!reportReason) {
-      setError(t('orders.confirm.error.reasonRequired', 'Please select a reason for the problem.'));
+      setError('Please select a reason for the problem.');
       return;
     }
     if (reportDescription.trim().length < 10) {
-      setError(t('orders.confirm.error.detailsRequired', 'Please provide more details (at least 10 characters).'));
+      setError('Please provide more details (at least 10 characters).');
       return;
     }
     try {
@@ -132,7 +104,7 @@ export function OrderConfirmPanel({
       setReportReason(null);
       setReportDescription('');
     } catch {
-      setError(t('orders.confirm.error.report', 'Failed to report problem. Please try again.'));
+      setError('Failed to report problem. Please try again.');
     }
   }
 
@@ -146,10 +118,10 @@ export function OrderConfirmPanel({
   if (isExpired) {
     return (
       <section className={styles.panel} data-testid="confirm-panel-expired">
-        <h3 className={styles.heading}>{t('orders.confirm.closedTitle', 'Confirmation window closed')}</h3>
+        <h3 className={styles.heading}>Confirmation window closed</h3>
         <p className={styles.text}>
-          {t('orders.confirm.closedBody', 'The time to confirm or report a problem has passed.')} {' '}
-          {inactionDescription(confirmationWindow.inactionConsequence, t)}
+          The time to confirm or report a problem has passed.{' '}
+          {inactionDescription(confirmationWindow.inactionConsequence)}
         </p>
       </section>
     );
@@ -158,15 +130,15 @@ export function OrderConfirmPanel({
   return (
     <>
       <section className={styles.panel} data-testid="confirm-panel">
-        <h3 className={styles.heading}>{t('orders.confirm.title', 'Confirm receipt or report a problem')}</h3>
+        <h3 className={styles.heading}>Confirm receipt or report a problem</h3>
         <p className={styles.text}>
-          {t('orders.confirm.intro', 'Please confirm that you received this order correctly, or report a problem within the time window.')}
+          Please confirm that you received this order correctly, or report a problem within the time window.
         </p>
 
         <div className={styles.deadlineBanner} data-testid="deadline-banner">
-          <strong>{formatDeadline(confirmationWindow.deadlineAt, t)}</strong>
+          <strong>{formatDeadline(confirmationWindow.deadlineAt)}</strong>
           <span className={styles.deadlineNote}>
-            {inactionDescription(confirmationWindow.inactionConsequence, t)}
+            {inactionDescription(confirmationWindow.inactionConsequence)}
           </span>
         </div>
 
@@ -177,7 +149,7 @@ export function OrderConfirmPanel({
             disabled={confirmMutation.isPending}
             className={styles.confirmButton}
           >
-            {confirmMutation.isPending ? <Spinner size={16} /> : t('orders.confirm.confirm', 'Confirm receipt')}
+            {confirmMutation.isPending ? <Spinner size={16} /> : 'Confirm receipt'}
           </Button>
           <Button
             variant="secondary"
@@ -185,7 +157,7 @@ export function OrderConfirmPanel({
             disabled={reportMutation.isPending}
             className={styles.reportButton}
           >
-            {t('orders.confirm.report', 'Report a problem')}
+            Report a problem
           </Button>
         </div>
 
@@ -202,15 +174,15 @@ export function OrderConfirmPanel({
         >
           <div className={styles.dialog}>
             <h2 id="report-dialog-title" className={styles.dialogTitle}>
-              {t('orders.confirm.report', 'Report a problem')}
+              Report a problem
             </h2>
             <p className={styles.dialogText}>
-              {t('orders.confirm.dialogIntro', 'Please describe the problem with this order. This will open a dispute review.')}
+              Please describe the problem with this order. This will open a dispute review.
             </p>
 
             <div className={styles.formGroup}>
               <label htmlFor="report-reason" className={styles.label}>
-                {t('orders.confirm.reason', 'Reason')} *
+                Reason *
               </label>
               <select
                 id="report-reason"
@@ -219,10 +191,10 @@ export function OrderConfirmPanel({
                 onChange={(e) => setReportReason(e.target.value as DisputeReason)}
                 disabled={reportMutation.isPending}
               >
-                <option value="">{t('orders.confirm.selectReason', 'Select a reason')}</option>
-                {REASON_OPTIONS.map((reason) => (
-                  <option key={reason} value={reason}>
-                    {reasonLabel(reason, t)}
+                <option value="">Select a reason</option>
+                {REASON_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
                   </option>
                 ))}
               </select>
@@ -230,7 +202,7 @@ export function OrderConfirmPanel({
 
             <div className={styles.formGroup}>
               <label htmlFor="report-description" className={styles.label}>
-                {t('orders.confirm.details', 'Details')} *
+                Details *
               </label>
               <textarea
                 id="report-description"
@@ -238,13 +210,13 @@ export function OrderConfirmPanel({
                 value={reportDescription}
                 onChange={(e) => setReportDescription(e.target.value)}
                 disabled={reportMutation.isPending}
-                placeholder={t('orders.confirm.detailsPlaceholder', 'Please describe what went wrong...')}
+                placeholder="Please describe what went wrong..."
                 rows={4}
                 minLength={10}
                 maxLength={500}
               />
               <p className={styles.charCount}>
-                {t('orders.confirm.characterCount', '{count} / 500 characters', { count: reportDescription.length })}
+                {reportDescription.length} / 500 characters
               </p>
             </div>
 
@@ -256,14 +228,14 @@ export function OrderConfirmPanel({
                 onClick={closeReportDialog}
                 disabled={reportMutation.isPending}
               >
-                {t('common.cancel', 'Cancel')}
+                Cancel
               </Button>
               <Button
                 variant="primary"
                 onClick={handleReport}
                 disabled={reportMutation.isPending}
               >
-                {reportMutation.isPending ? <Spinner size={16} /> : t('orders.confirm.submitReport', 'Submit report')}
+                {reportMutation.isPending ? <Spinner size={16} /> : 'Submit report'}
               </Button>
             </div>
           </div>

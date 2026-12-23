@@ -6,10 +6,20 @@ import { AuditFilterForm } from './AuditFilterForm';
 import { AuditEventsPanel } from './AuditEventsPanel';
 import { AccessLogsPanel } from './AccessLogsPanel';
 import type { AuditTab } from '../filters';
-import { useT } from '../../../i18n/useT';
 import styles from './AuditLogViewer.module.css';
 
-const TABS: AuditTab[] = ['events', 'access'];
+const TABS: { id: AuditTab; label: string; description: string }[] = [
+  {
+    id: 'events',
+    label: 'State changes',
+    description: 'Who booked, verified, funded or released what — every attributable transition (PRD §7).',
+  },
+  {
+    id: 'access',
+    label: 'Record access',
+    description: 'Who viewed which clinical record, and through which route.',
+  },
+];
 
 /**
  * Admin audit console. All state — tab, filters and page position — lives in
@@ -17,7 +27,6 @@ const TABS: AuditTab[] = ['events', 'access'];
  * Rows are rendered, never logged: nothing here writes to the console.
  */
 export function AuditLogViewer() {
-  const t = useT();
   const { filters, issues, pageNumber, applyFilters, clearFilters, selectTab, goOlder, goNewer, goNewest } =
     useAuditFilters();
   const baseId = useId();
@@ -27,22 +36,13 @@ export function AuditLogViewer() {
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    const index = TABS.findIndex((tab) => tab === filters.tab);
-    const next = TABS[(index + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+    const index = TABS.findIndex((tab) => tab.id === filters.tab);
+    const next = TABS[(index + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length].id;
     selectTab(next);
     tabRefs.current[next]?.focus();
   };
 
-  const activeTab = filters.tab;
-  const tabLabel = (tab: AuditTab) =>
-    t(`adminAudit.tab.${tab}`, tab === 'events' ? 'State changes' : 'Record access');
-  const tabDescription = (tab: AuditTab) =>
-    t(
-      `adminAudit.tabDescription.${tab}`,
-      tab === 'events'
-        ? 'Who booked, verified, funded or released what — every attributable transition (PRD §7).'
-        : 'Who viewed which clinical record, and through which route.',
-    );
+  const activeTab = TABS.find((tab) => tab.id === filters.tab) ?? TABS[0];
   const draft = {
     entityType: filters.entityType,
     entityId: filters.entityId,
@@ -56,32 +56,33 @@ export function AuditLogViewer() {
   return (
     <section className={styles.viewer} aria-labelledby={`${baseId}-title`}>
       <header className={styles.header}>
-        <h1 id={`${baseId}-title`}>{t('adminAudit.title', 'Audit trail')}</h1>
+        <h1 id={`${baseId}-title`}>Audit trail</h1>
         <p className={styles.subtitle}>
-          {t('adminAudit.subtitle', 'Read-only view of docforum-core’s append-only audit records. Filters are kept in the address bar, so any view can be bookmarked or shared with another admin.')}
+          Read-only view of docforum-core's append-only audit records. Filters are kept in the address bar, so any
+          view can be bookmarked or shared with another admin.
         </p>
       </header>
 
-      <div role="tablist" aria-label={t('adminAudit.tabsLabel', 'Audit record type')} className={styles.tabs}>
+      <div role="tablist" aria-label="Audit record type" className={styles.tabs}>
         {TABS.map((tab) => {
-          const selected = tab === filters.tab;
+          const selected = tab.id === filters.tab;
           return (
             <button
-              key={tab}
+              key={tab.id}
               ref={(node) => {
-                tabRefs.current[tab] = node;
+                tabRefs.current[tab.id] = node;
               }}
               type="button"
               role="tab"
-              id={`${baseId}-tab-${tab}`}
+              id={`${baseId}-tab-${tab.id}`}
               aria-selected={selected}
               aria-controls={`${baseId}-panel`}
               tabIndex={selected ? 0 : -1}
               className={`${styles.tab} ${selected ? styles.tabActive : ''}`}
-              onClick={() => selectTab(tab)}
+              onClick={() => selectTab(tab.id)}
               onKeyDown={handleTabKeyDown}
             >
-              {tabLabel(tab)}
+              {tab.label}
             </button>
           );
         })}
@@ -90,14 +91,14 @@ export function AuditLogViewer() {
       <div
         role="tabpanel"
         id={`${baseId}-panel`}
-        aria-labelledby={`${baseId}-tab-${activeTab}`}
+        aria-labelledby={`${baseId}-tab-${activeTab.id}`}
         className={styles.panel}
       >
-        <p className={styles.tabDescription}>{tabDescription(activeTab)}</p>
+        <p className={styles.tabDescription}>{activeTab.description}</p>
 
         {issues.length > 0 && (
           <div className={styles.notice} role="status">
-            <p>{t('adminAudit.urlIssue.heading', 'Some filters in this link were ignored:')}</p>
+            <p>Some filters in this link were ignored:</p>
             <ul>
               {issues.map((issue) => (
                 <li key={issue}>{issue}</li>

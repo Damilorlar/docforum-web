@@ -32,17 +32,18 @@ export interface DoctorCredential {
   updatedAt: string;
 }
 
-/** The doctor's own view of one specialty assignment (issue #417). A doctor
- * has each specialty at most once, so `specialtyId` identifies it. The admin
- * queue reads `SpecialtyClaim` below, which carries the reviewer and
- * doctor-summary projection instead. */
+/** Assumed (docforum-core#51): the doctor's own view of a specialty claim,
+ * scoped by profile. The admin queue reads `SpecialtyClaim` below, which
+ * carries the reviewer and doctor-summary projection instead. */
 export interface DoctorSpecialtyClaim {
+  id: string;
+  doctorProfileId: string;
   specialtyId: string;
   specialty: Specialty;
-  /** `null` when core didn't say: its doctor-facing reads carry no status. */
-  status: ClaimItemStatus | null;
+  status: ClaimItemStatus;
   rejectionReason?: string | null;
-  reviewedAt?: string | null;
+  submittedAt: string;
+  updatedAt: string;
 }
 
 /** One doctor↔specialty pair awaiting review (a `DoctorSpecialty` row). */
@@ -54,10 +55,6 @@ export interface SpecialtyClaim {
   specialty: Specialty;
   /** Always `pending` while in the queue — decided claims leave it. */
   status: VerificationStatus;
-  /** Real queue field: seconds since the claim entered the queue. */
-  queueAgeSeconds?: number;
-  /** Real queue field: deactivated doctors cannot be approved. */
-  isDeactivated?: boolean;
   /** Null when the doctor attached nothing — approving then is a judgement
    * call the UI must not hide. */
   credential: SpecialtyClaimCredential | null;
@@ -75,10 +72,10 @@ export type ClaimDecision = 'approve' | 'reject';
 
 export interface ReviewSpecialtyClaimInput {
   decision: ClaimDecision;
-  /** Required for `reject` (up to 200 characters): what the doctor must fix
-   * or resubmit — the doctor sees it. Optional note for `approve`. */
+  /** Required for `reject`: what the doctor must fix or resubmit — the
+   * doctor sees it. Optional note for `approve`. */
   reason: string | null;
-  /** Kept for callers that show the record they looked at; the real PATCH
-   * sends only `{ status, rejectionReason? }`. */
+  /** The `updatedAt` the admin saw — lets docforum-core answer `409` if
+   * someone else reviewed the claim in the meantime. */
   expectedUpdatedAt: string;
 }

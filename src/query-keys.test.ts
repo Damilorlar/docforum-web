@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  adminUserKeys,
-  medicationKeys,
   accountKeys,
   appointmentKeys,
   calendarKeys,
   careThreadKeys,
   dependentKeys,
-  doctorKeys,
   facilityKeys,
   facilitySearchKeys,
   flagKeys,
@@ -55,8 +52,6 @@ describe('query key factories', () => {
       [systemKeys.outbox(), systemKeys.all],
       [flagKeys.list(), flagKeys.all],
       [flagKeys.history(), flagKeys.all],
-      [adminUserKeys.inviteList('pending'), adminUserKeys.invites()],
-      [medicationKeys.search('amox'), medicationKeys.all],
       [accountKeys.dataExport(), accountKeys.all],
       [paymentKeys.intent('intent-1'), paymentKeys.all],
       [paymentKeys.walletLink(), paymentKeys.all],
@@ -84,11 +79,6 @@ describe('query key factories', () => {
     for (const [key, root] of roots) {
       expect(hasPrefix(key, root), `${JSON.stringify(key)} under ${JSON.stringify(root)}`).toBe(true);
     }
-  });
-
-  it('keeps each doctor availability window in its own cache entry', () => {
-    expect(doctorKeys.slots('doc-1', '2026-11-16T00:00:00.000Z', '2026-11-23T00:00:00.000Z'))
-      .not.toEqual(doctorKeys.slots('doc-1', '2026-11-23T00:00:00.000Z', '2026-11-30T00:00:00.000Z'));
   });
 
   it('scopes profile-scoped lists by profile so a switch can never hit another profile’s cache', () => {

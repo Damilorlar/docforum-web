@@ -9,8 +9,6 @@ interface SlotPickerProps {
   onSelect: (slotId: string) => void;
   isLoading?: boolean;
   disabled?: boolean;
-  /** Copy for the empty state; defaults to the reschedule wording. */
-  emptyMessage?: string;
 }
 
 /**
@@ -26,7 +24,6 @@ export function SlotPicker({
   onSelect,
   isLoading = false,
   disabled = false,
-  emptyMessage = 'No other times are open with this clinician right now. New times show up as soon as your clinician adds them — you keep your current appointment either way.',
 }: SlotPickerProps) {
   const groups = groupSlotsByDay(slots);
 
@@ -39,7 +36,12 @@ export function SlotPicker({
   }
 
   if (groups.length === 0) {
-    return <p className={styles.state}>{emptyMessage}</p>;
+    return (
+      <p className={styles.state}>
+        No other times are open with this clinician right now. New times show up as soon as your clinician adds them —
+        you keep your current appointment either way.
+      </p>
+    );
   }
 
   return (

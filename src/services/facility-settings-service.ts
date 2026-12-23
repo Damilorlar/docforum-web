@@ -38,22 +38,18 @@ export function searchCatalogItems(
 }
 
 export function listFacilityPrices(
-  _facilityId: string,
+  facilityId: string,
   accessToken: string,
 ): Promise<FacilityPrice[]> {
-  // Phase W4: use /me endpoint so the backend determines the facility from the
-  // signed-in user rather than a passed-in id.
-  return apiFetch<FacilityPrice[]>(`/facilities/me/prices`, { accessToken });
+  return apiFetch<FacilityPrice[]>(`/facilities/${facilityId}/prices`, { accessToken });
 }
 
 export function createFacilityPrice(
-  _facilityId: string,
+  facilityId: string,
   input: FacilityPriceInput,
   accessToken: string,
 ): Promise<FacilityPrice> {
-  // Phase W4: use /me endpoint so the backend determines the facility from the
-  // signed-in user rather than a passed-in id.
-  return apiFetch<FacilityPrice>(`/facilities/me/prices`, {
+  return apiFetch<FacilityPrice>(`/facilities/${facilityId}/prices`, {
     method: 'POST',
     body: input,
     accessToken,

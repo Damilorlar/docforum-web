@@ -8,7 +8,7 @@ import { useDependents, useAddDependent, useUpdateDependent } from '../hooks/use
 import { useT } from '../../../i18n/useT';
 import { useTimeZone } from '../../../i18n/TimeZoneProvider';
 import { formatDate as formatZonedDate } from '../../../i18n/time-zone';
-import { describeDependentError } from '../../../services/error-catalogue';
+import { useErrorMessage } from '../../../hooks/useErrorText';
 import type { Dependent, DependentInput } from '../../../types/models';
 import styles from './DependentsList.module.css';
 
@@ -22,6 +22,7 @@ export function DependentsList() {
   const addMutation = useAddDependent();
   const editMutation = useUpdateDependent();
   const t = useT();
+  const errorMessage = useErrorMessage();
 
   const [showAdd, setShowAdd] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -42,14 +43,10 @@ export function DependentsList() {
   }
 
   function handleAdd(input: DependentInput) {
-    // docforum-core accepts only these two fields on create.
-    addMutation.mutate(
-      { fullName: input.fullName, dateOfBirth: input.dateOfBirth },
-      { onSuccess: () => setShowAdd(false) },
-    );
+    addMutation.mutate(input, { onSuccess: () => setShowAdd(false) });
   }
 
-  function handleEdit(id: string, input: Required<DependentInput>) {
+  function handleEdit(id: string, input: DependentInput) {
     editMutation.mutate({ id, input }, { onSuccess: () => setEditingId(null) });
   }
 
@@ -61,7 +58,7 @@ export function DependentsList() {
     );
   }
 
-  const apiError = describeDependentError(fetchError, 'Failed to load dependents.')?.message ?? null;
+  const apiError = errorMessage(fetchError);
 
   return (
     <div className={styles.root}>
@@ -92,7 +89,7 @@ export function DependentsList() {
             onSubmit={handleAdd}
             onCancel={() => { setShowAdd(false); addMutation.reset(); }}
             loading={addMutation.isPending}
-            error={describeDependentError(addMutation.error, 'Failed to add dependent.')}
+            error={errorMessage(addMutation.error)}
           />
         </div>
       )}
@@ -113,7 +110,7 @@ export function DependentsList() {
               onSubmit={(input) => handleEdit(d.id, input)}
               onCancel={() => { setEditingId(null); editMutation.reset(); }}
               loading={editMutation.isPending}
-              error={describeDependentError(editMutation.error, 'Failed to save.')}
+              error={errorMessage(editMutation.error)}
             />
           ) : (
             <>

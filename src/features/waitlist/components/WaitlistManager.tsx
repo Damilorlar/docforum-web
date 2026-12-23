@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useIntl } from 'react-intl';
 import { Link } from 'react-router-dom';
 import { Button } from '../../../components/Button';
 import { Dialog } from '../../../components/Dialog';
@@ -9,7 +8,6 @@ import { InlineError } from '../../../components/states/InlineError';
 import { queryErrorMessage } from '../../../components/states/QueryState';
 import { Skeleton } from '../../../components/states/Skeleton';
 import { useErrorMessage } from '../../../hooks/useErrorText';
-import { useT } from '../../../i18n/useT';
 import { ApiError } from '../../../services/api-client';
 import type { PreferredTimeWindow, WaitlistEntry, WaitlistStatus } from '../../../types/models';
 import {
@@ -17,52 +15,32 @@ import {
   useUpdateWaitlistEntry,
   useWaitlist,
 } from '../hooks/useWaitlist';
-import { WINDOW_ORDER, windowLabel, type Translate } from '../window-label';
+import { WINDOW_LABEL } from '../window-label';
 import styles from './Waitlist.module.css';
-import { paths } from '../../../routes/paths';
 
-function statusLabel(status: WaitlistStatus, t: Translate): string {
-  switch (status) {
-    case 'offer_pending':
-      return t('waitlist.status.offerPending', 'Offer waiting for you');
-    case 'booked':
-      return t('waitlist.status.booked', 'Booked');
-    case 'expired':
-      return t('waitlist.status.expired', 'Expired');
-    case 'left':
-      return t('waitlist.status.left', 'Left');
-    case 'waiting':
-    default:
-      return t('waitlist.status.waiting', 'Waiting');
-  }
+const STATUS_LABEL: Record<WaitlistStatus, string> = {
+  waiting: 'Waiting',
+  offer_pending: 'Offer waiting for you',
+  booked: 'Booked',
+  expired: 'Expired',
+  left: 'Left',
+};
+
+function entryName(entry: WaitlistEntry): string {
+  return entry.doctorName ?? entry.specialtyName ?? 'Next available doctor';
 }
 
-function useEntryName() {
-  const t = useT();
-  return (entry: WaitlistEntry) =>
-    entry.doctorName ??
-    entry.specialtyName ??
-    t('waitlist.nextAvailableDoctor', 'Next available doctor');
+function entryTarget(entry: WaitlistEntry): string {
+  if (entry.doctorName && entry.specialtyName) return entry.specialtyName;
+  return entry.specialtyName ? `Any doctor in ${entry.specialtyName}` : 'Any specialty';
 }
 
 function WaitlistRow({ entry }: { entry: WaitlistEntry }) {
-  const t = useT();
-  const intl = useIntl();
-  const entryName = useEntryName();
   const [timeWindow, setTimeWindow] = useState<PreferredTimeWindow>(entry.preferredWindow);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
   const updateMutation = useUpdateWaitlistEntry();
   const leaveMutation = useLeaveWaitlist();
   const errorMessage = useErrorMessage();
-
-  const name = entryName(entry);
-  const target = entry.specialtyName
-    ? entry.doctorName
-      ? entry.specialtyName
-      : t('waitlist.anyDoctorIn', 'Any doctor in {specialty}', {
-          specialty: entry.specialtyName,
-        })
-    : t('waitlist.anySpecialty', 'Any specialty');
 
   const isActive = entry.status === 'waiting' || entry.status === 'offer_pending';
   const changed = timeWindow !== entry.preferredWindow;
@@ -80,17 +58,17 @@ function WaitlistRow({ entry }: { entry: WaitlistEntry }) {
     <li className={styles.entry}>
       <div className={styles.entryHeader}>
         <div>
-          <h3 className={styles.entryName}>{name}</h3>
-          <p className={styles.entryDetail}>{target}</p>
+          <h3 className={styles.entryName}>{entryName(entry)}</h3>
+          <p className={styles.entryDetail}>{entryTarget(entry)}</p>
         </div>
-        <span className={styles.status}>{statusLabel(entry.status, t)}</span>
+        <span className={styles.status}>{STATUS_LABEL[entry.status]}</span>
       </div>
 
       {isActive ? (
         <>
           <div className={styles.windowRow}>
             <label className={styles.fieldLabel} htmlFor={`window-${entry.id}`}>
-              {t('waitlist.preferredTime', 'Preferred time')}
+              Preferred time
             </label>
             <select
               id={`window-${entry.id}`}
@@ -98,9 +76,9 @@ function WaitlistRow({ entry }: { entry: WaitlistEntry }) {
               value={timeWindow}
               onChange={(event) => setTimeWindow(event.target.value as PreferredTimeWindow)}
             >
-              {WINDOW_ORDER.map((value) => (
+              {(Object.keys(WINDOW_LABEL) as PreferredTimeWindow[]).map((value) => (
                 <option key={value} value={value}>
-                  {windowLabel(value, t, intl.locale)}
+                  {WINDOW_LABEL[value]}
                 </option>
               ))}
             </select>
@@ -110,24 +88,21 @@ function WaitlistRow({ entry }: { entry: WaitlistEntry }) {
               disabled={!changed}
               loading={updateMutation.isPending}
             >
-              {t('waitlist.save', 'Save')}
+              Save
             </Button>
           </div>
 
           <FormError
             message={
               conflict
-                ? t(
-                    'waitlist.errors.changedElsewhere',
-                    'This entry changed somewhere else. Reload to see the current window.',
-                  )
+                ? 'This entry changed somewhere else. Reload to see the current window.'
                 : errorMessage(updateMutation.error)
             }
           />
 
           <div className={styles.entryActions}>
             <Button variant="secondary" onClick={() => setConfirmingLeave(true)}>
-              {t('waitlist.leave', 'Leave waitlist')}
+              Leave waitlist
             </Button>
           </div>
 
@@ -143,14 +118,11 @@ function WaitlistRow({ entry }: { entry: WaitlistEntry }) {
             panelClassName={styles.dialog}
           >
             <h2 id={`leave-heading-${entry.id}`} className={styles.dialogHeading}>
-              {t('waitlist.leaveTitle', 'Leave this waitlist?')}
+              Leave this waitlist?
             </h2>
             <p id={`leave-body-${entry.id}`} className={styles.dialogBody}>
-              {t(
-                'waitlist.leaveBody',
-                'You’ll stop receiving offers for {name}. Any offer already held for you is released.',
-                { name },
-              )}
+              You’ll stop receiving offers for {entryName(entry)}. Any offer already held for you
+              is released.
             </p>
             <FormError message={errorMessage(leaveMutation.error)} />
             <div className={styles.dialogActions}>
@@ -161,14 +133,14 @@ function WaitlistRow({ entry }: { entry: WaitlistEntry }) {
                   leaveMutation.mutate(entry.id, { onSuccess: () => setConfirmingLeave(false) })
                 }
               >
-                {t('waitlist.leave', 'Leave waitlist')}
+                Leave waitlist
               </Button>
               <Button
                 variant="secondary"
                 onClick={() => setConfirmingLeave(false)}
                 disabled={leaveMutation.isPending}
               >
-                {t('waitlist.keepWaiting', 'Keep waiting')}
+                Keep waiting
               </Button>
             </div>
           </Dialog>
@@ -176,11 +148,9 @@ function WaitlistRow({ entry }: { entry: WaitlistEntry }) {
       ) : (
         <p className={styles.entryDetail}>
           {entry.status === 'booked' ? (
-            <Link to={paths.patient.root}>
-              {t('waitlist.seeAppointment', 'See this appointment on your care summary')}
-            </Link>
+            <Link to="/patient">See this appointment on your care summary</Link>
           ) : (
-            t('waitlist.inactive', 'This entry is no longer active.')
+            'This entry is no longer active.'
           )}
         </p>
       )}
@@ -191,19 +161,16 @@ function WaitlistRow({ entry }: { entry: WaitlistEntry }) {
 /** "My waitlists" — manage entries: change the preferred window, leave, and
  * see what each entry is waiting for (issue #16). */
 export function WaitlistManager() {
-  const t = useT();
   const query = useWaitlist();
 
   if (query.isPending) {
-    return (
-      <Skeleton lines={4} label={t('waitlist.loading', 'Loading your waitlists')} />
-    );
+    return <Skeleton lines={4} label="Loading your waitlists" />;
   }
 
   if (query.isError) {
     return (
       <InlineError
-        title={t('waitlist.loadErrorTitle', 'Your waitlists couldn’t be loaded')}
+        title="Your waitlists couldn’t be loaded"
         message={queryErrorMessage(query.error)}
         onRetry={() => void query.refetch()}
       />
@@ -215,15 +182,9 @@ export function WaitlistManager() {
   if (entries.length === 0) {
     return (
       <EmptyState
-        title={t('waitlist.emptyTitle', 'You’re not on a waitlist')}
-        description={t(
-          'waitlist.emptyDescription',
-          'When the doctor or specialty you need has no openings, join the waitlist and we’ll offer you a held slot when one frees up.',
-        )}
-        action={{
-          label: t('waitlist.findDoctor', 'Find a doctor'),
-          to: paths.patient.search,
-        }}
+        title="You’re not on a waitlist"
+        description="When the doctor or specialty you need has no openings, join the waitlist and we’ll offer you a held slot when one frees up."
+        action={{ label: 'Find a doctor', to: '/patient/search' }}
       />
     );
   }

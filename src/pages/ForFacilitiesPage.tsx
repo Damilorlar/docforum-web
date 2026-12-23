@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { PublicCallout, PublicPage } from '../components/PublicPage';
-import { paths } from '../routes/paths';
 
 export function ForFacilitiesPage() {
   return (
@@ -62,9 +61,9 @@ export function ForFacilitiesPage() {
       </p>
 
       <p>
-        <Link to={paths.login}>Log in to your facility account</Link> ·{' '}
-        <Link to={paths.howItWorks}>See how the whole flow works</Link> ·{' '}
-        <Link to={paths.privacy}>Privacy</Link>
+        <Link to="/login">Log in to your facility account</Link> ·{' '}
+        <Link to="/how-it-works">See how the whole flow works</Link> ·{' '}
+        <Link to="/privacy">Privacy</Link>
       </p>
     </PublicPage>
   );

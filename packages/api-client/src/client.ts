@@ -100,23 +100,17 @@ export function createApiClient(transport: ApiTransport) {
     },
 
     account: {
-      requestDataExport(options: CallOptions = {}): Promise<Res<'/patients/me/export', 'post'>> {
-        // `POST /patients/me/export` reads no body (docforum-core #40). The
-        // 202 body carries the export `id`; the `Location` header points at
-        // the same `/patients/me/export/:id` status resource.
-        return transport.request('/patients/me/export', { ...options, method: 'POST' });
-      },
-      getDataExportStatus(
-        exportId: string,
+      requestDataExport(
+        input: Schemas['RequestDataExportInput'],
         options: CallOptions = {},
-      ): Promise<Res<'/patients/me/export/{exportId}', 'get'>> {
-        return transport.request(`/patients/me/export/${encodeURIComponent(exportId)}`, options);
+      ): Promise<Res<'/account/data-export', 'post'>> {
+        return transport.request('/account/data-export', { ...options, method: 'POST', body: input });
+      },
+      getDataExport(options: CallOptions = {}): Promise<Res<'/account/data-export', 'get'>> {
+        return transport.request('/account/data-export', options);
       },
       downloadDataExport(exportId: string, options: CallOptions = {}): Promise<Blob> {
-        return transport.requestBlob(
-          `/patients/me/export/${encodeURIComponent(exportId)}/download`,
-          options,
-        );
+        return transport.requestBlob(`/account/data-export/${encodeURIComponent(exportId)}/download`, options);
       },
       deleteAccount(input: Schemas['DeleteAccountInput'], options: CallOptions = {}): Promise<void> {
         // `DELETE /patients/me` answers 204 with no body (docforum-core #41).
@@ -294,8 +288,8 @@ export function createApiClient(transport: ApiTransport) {
     },
 
     queue: {
-      listTodayAppointments(options: CallOptions = {}): Promise<Res<'/appointments/doctor/today', 'get'>> {
-        return transport.request('/appointments/doctor/today', options);
+      listTodayAppointments(options: CallOptions = {}): Promise<Res<'/doctor/appointments/today', 'get'>> {
+        return transport.request('/doctor/appointments/today', options);
       },
       list(options: CallOptions = {}): Promise<Res<'/doctor/queue/today', 'get'>> {
         return transport.request('/doctor/queue/today', options);
@@ -303,19 +297,19 @@ export function createApiClient(transport: ApiTransport) {
       startVisit(
         appointmentId: string,
         options: CallOptions = {},
-      ): Promise<Res<'/appointments/{appointmentId}/start', 'patch'>> {
+      ): Promise<Res<'/appointments/{appointmentId}/start', 'post'>> {
         return transport.request(`/appointments/${encodeURIComponent(appointmentId)}/start`, {
           ...options,
-          method: 'PATCH',
+          method: 'POST',
         });
       },
       completeVisit(
         appointmentId: string,
         options: CallOptions = {},
-      ): Promise<Res<'/appointments/{appointmentId}/complete', 'patch'>> {
+      ): Promise<Res<'/appointments/{appointmentId}/complete', 'post'>> {
         return transport.request(`/appointments/${encodeURIComponent(appointmentId)}/complete`, {
           ...options,
-          method: 'PATCH',
+          method: 'POST',
         });
       },
       getRunningDelay(options: CallOptions = {}): Promise<Res<'/doctor/queue/running-delay', 'get'>> {

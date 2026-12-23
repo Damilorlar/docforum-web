@@ -42,9 +42,9 @@
 }
 
 .roleNoticeStaff {
-  background: var(--color-warning-surface);
-  border: 1px solid var(--color-warning-border);
-  color: var(--color-warning);
+  background: #fdf3d8;
+  border: 1px solid #ebd08c;
+  color: #8c5b00;
 }
 
 .card {
@@ -118,15 +118,15 @@
 }
 
 .badgeOwner {
-  background: var(--color-warning-surface);
-  color: var(--color-warning);
-  border: 1px solid var(--color-warning-border);
+  background: #fdf3d8;
+  color: #8c5b00;
+  border: 1px solid #ebd08c;
 }
 
 .badgeStaff {
-  background: var(--color-success-surface);
-  color: var(--color-success);
-  border: 1px solid var(--color-success-border);
+  background: #eef6f2;
+  color: var(--color-accent);
+  border: 1px solid #b8dfcb;
 }
 
 .youBadge {
@@ -150,21 +150,11 @@
   gap: var(--space-2);
 }
 
-/* Revoke keeps the secondary button shape but takes the danger token, so it
-   stays above 4.5:1 on the dark theme (issue #449). Nested so it wins over
-   the shared Button's own class. */
-.buttonGroup .dangerButton {
-  font-size: var(--text-xs);
-  padding: 0.2rem 0.6rem;
-  color: var(--color-danger);
-  border-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
-}
-
 /* Modal / Dialog */
 .modalOverlay {
   position: fixed;
   inset: 0;
-  background: var(--color-overlay);
+  background: rgba(28, 24, 21, 0.45);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
@@ -294,21 +284,21 @@
 }
 
 .statusPending {
-  background: var(--color-warning-surface);
-  color: var(--color-warning);
-  border: 1px solid var(--color-warning-border);
+  background: #fff8e6;
+  color: #8c5b00;
+  border: 1px solid #ebd08c;
 }
 
 .statusFulfilled {
-  background: var(--color-success-surface);
-  color: var(--color-success);
-  border: 1px solid var(--color-success-border);
+  background: #eef6f2;
+  color: var(--color-accent);
+  border: 1px solid #b8dfcb;
 }
 
 .statusRejected {
-  background: var(--color-danger-surface);
-  color: var(--color-danger);
-  border: 1px solid var(--color-danger-border);
+  background: #fdf2f2;
+  color: #b3261e;
+  border: 1px solid #f2b8b5;
 }
 
 .emptyState {

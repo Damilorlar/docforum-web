@@ -1,7 +1,5 @@
 import { ROLES, describeRoles, shortId } from './flags';
 import type { FeatureFlag, FeatureFlagTargeting, Role, UpdateFeatureFlagInput } from '../../types/models';
-import type { Translator } from '../../i18n/useT';
-import { englishTranslator } from '../../i18n/englishTranslator';
 
 // The edit form works on strings (what the inputs hold) and only turns them
 // into an UpdateFeatureFlagInput once everything validates. The review step
@@ -46,14 +44,14 @@ export function draftFromFlag(flag: FeatureFlag): FlagDraft {
 
 /** Whole numbers 0–100 only: bucketing is per percent, so 12.5 would be
  * silently rounded by someone, somewhere. */
-export function parsePercentage(raw: string, t: Translator = englishTranslator): { value: number } | { error: string } {
+export function parsePercentage(raw: string): { value: number } | { error: string } {
   const text = raw.trim();
-  if (!text) return { error: t('adminFlags.validation.percentageRequired', 'Enter a percentage from 0 to 100.') };
-  if (text.startsWith('-')) return { error: t('adminFlags.validation.percentageMin', 'The rollout can’t be below 0%.') };
-  if (/^\d*[.,]\d+$/.test(text)) return { error: t('adminFlags.validation.percentageInteger', 'Use a whole number from 0 to 100.') };
-  if (!/^\d+$/.test(text)) return { error: t('adminFlags.validation.percentageNumber', 'Enter a number from 0 to 100.') };
+  if (!text) return { error: 'Enter a percentage from 0 to 100.' };
+  if (text.startsWith('-')) return { error: 'The rollout can’t be below 0%.' };
+  if (/^\d*[.,]\d+$/.test(text)) return { error: 'Use a whole number from 0 to 100.' };
+  if (!/^\d+$/.test(text)) return { error: 'Enter a number from 0 to 100.' };
   const value = Number(text);
-  if (value > 100) return { error: t('adminFlags.validation.percentageMax', 'The rollout can’t be above 100%.') };
+  if (value > 100) return { error: 'The rollout can’t be above 100%.' };
   return { value };
 }
 
@@ -63,25 +61,17 @@ export function parsePercentage(raw: string, t: Translator = englishTranslator):
  * target nobody. Ids already saved on the flag pass through untouched, so a
  * server-side id this check wouldn't accept can't block an unrelated edit.
  */
-export function parseUserIds(raw: string, saved: string[] = [], t: Translator = englishTranslator): { ids: string[] } | { error: string } {
+export function parseUserIds(raw: string, saved: string[] = []): { ids: string[] } | { error: string } {
   const known = new Set(saved);
   const tokens = raw.split(/[\s,;]+/).filter(Boolean);
   const invalid = tokens.filter((token) => !known.has(token) && !UUID_PATTERN.test(token));
   if (invalid.length > 0) {
     const sample = invalid.slice(0, 3).map((token) => `“${token.slice(0, 40)}”`).join(', ');
-    const more = invalid.length > 3
-      ? t('adminFlags.validation.userIdsMore', ' and {count} more', { count: invalid.length - 3 })
-      : '';
-    return {
-      error: t('adminFlags.validation.userIdsInvalid', 'Not a user id: {sample}{more}. Paste user ids (UUIDs), not emails or names.', { sample, more }),
-    };
+    const more = invalid.length > 3 ? ` and ${invalid.length - 3} more` : '';
+    return { error: `Not a user id: ${sample}${more}. Paste user ids (UUIDs), not emails or names.` };
   }
   const ids = [...new Set(tokens.map((token) => (known.has(token) ? token : token.toLowerCase())))];
-  if (ids.length > MAX_ALLOWLIST) {
-    return {
-      error: t('adminFlags.validation.allowlistMax', 'Allowlist at most {max} users — use a role or a percentage for more.', { max: MAX_ALLOWLIST }),
-    };
-  }
+  if (ids.length > MAX_ALLOWLIST) return { error: `Allowlist at most ${MAX_ALLOWLIST} users — use a role or a percentage for more.` };
   return { ids };
 }
 
@@ -95,16 +85,14 @@ function orderedRoles(roles: Role[]): Role[] {
   return ROLES.map((role) => role.value).filter((role) => roles.includes(role));
 }
 
-function usersLabel(count: number, t: Translator): string {
-  if (count === 0) return t('adminFlags.review.nobody', 'Nobody');
-  return t(count === 1 ? 'adminFlags.review.userOne' : 'adminFlags.review.userMany', count === 1 ? '{count} user' : '{count} users', { count });
+function usersLabel(count: number): string {
+  if (count === 0) return 'Nobody';
+  return `${count} ${count === 1 ? 'user' : 'users'}`;
 }
 
-function idList(ids: string[], t: Translator): string {
+function idList(ids: string[]): string {
   const shown = ids.slice(0, 3).map(shortId).join(', ');
-  return ids.length > 3
-    ? t('adminFlags.review.idsMore', '{shown} and {count} more', { shown, count: ids.length - 3 })
-    : shown;
+  return ids.length > 3 ? `${shown} and ${ids.length - 3} more` : shown;
 }
 
 function percentageLabel(value: number | null): string {
@@ -123,17 +111,17 @@ export function applyUpdate(flag: FeatureFlag, input: UpdateFeatureFlagInput): F
   };
 }
 
-export function reviewDraft(flag: FeatureFlag, draft: FlagDraft, t: Translator = englishTranslator): DraftReview {
+export function reviewDraft(flag: FeatureFlag, draft: FlagDraft): DraftReview {
   const errors: DraftErrors = {};
 
   let rolloutPercentage: number | undefined;
   if (flag.kind === 'percentage') {
-    const parsed = parsePercentage(draft.rolloutPercentage, t);
+    const parsed = parsePercentage(draft.rolloutPercentage);
     if ('error' in parsed) errors.rolloutPercentage = parsed.error;
     else rolloutPercentage = parsed.value;
   }
 
-  const parsedIds = parseUserIds(draft.userIds, flag.targeting.userIds, t);
+  const parsedIds = parseUserIds(draft.userIds, flag.targeting.userIds);
   if ('error' in parsedIds) errors.userIds = parsedIds.error;
 
   if ('error' in parsedIds || errors.rolloutPercentage) return { ok: false, errors };
@@ -147,9 +135,9 @@ export function reviewDraft(flag: FeatureFlag, draft: FlagDraft, t: Translator =
     input.enabled = draft.enabled;
     changes.push({
       field: 'enabled',
-      label: t('adminFlags.review.killSwitch', 'Kill switch'),
-      before: flag.enabled ? t('adminFlags.review.enabled', 'Enabled') : t('adminFlags.review.disabled', 'Disabled'),
-      after: draft.enabled ? t('adminFlags.review.enabled', 'Enabled') : t('adminFlags.review.disabled', 'Disabled'),
+      label: 'Kill switch',
+      before: flag.enabled ? 'Enabled' : 'Disabled',
+      after: draft.enabled ? 'Enabled' : 'Disabled',
     });
   }
 
@@ -157,7 +145,7 @@ export function reviewDraft(flag: FeatureFlag, draft: FlagDraft, t: Translator =
     input.rolloutPercentage = rolloutPercentage;
     changes.push({
       field: 'rolloutPercentage',
-      label: t('adminFlags.review.rollout', 'Rollout'),
+      label: 'Rollout',
       before: percentageLabel(flag.rolloutPercentage),
       after: percentageLabel(rolloutPercentage),
     });
@@ -173,9 +161,9 @@ export function reviewDraft(flag: FeatureFlag, draft: FlagDraft, t: Translator =
   if (rolesChanged) {
     changes.push({
       field: 'roles',
-      label: t('adminFlags.review.roles', 'Roles'),
-      before: describeRoles(flag.targeting.roles, t),
-      after: describeRoles(roles, t),
+      label: 'Roles',
+      before: describeRoles(flag.targeting.roles),
+      after: describeRoles(roles),
     });
   }
   if (usersChanged) {
@@ -185,13 +173,10 @@ export function reviewDraft(flag: FeatureFlag, draft: FlagDraft, t: Translator =
     const removed = flag.targeting.userIds.filter((id) => !after.has(id));
     changes.push({
       field: 'userIds',
-      label: t('adminFlags.review.allowlist', 'Allowlist'),
-      before: usersLabel(flag.targeting.userIds.length, t),
-      after: usersLabel(userIds.length, t),
-      detail: [
-        added.length > 0 && t('adminFlags.review.adds', 'Adds {ids}', { ids: idList(added, t) }),
-        removed.length > 0 && t('adminFlags.review.removes', 'Removes {ids}', { ids: idList(removed, t) }),
-      ]
+      label: 'Allowlist',
+      before: usersLabel(flag.targeting.userIds.length),
+      after: usersLabel(userIds.length),
+      detail: [added.length > 0 && `Adds ${idList(added)}`, removed.length > 0 && `Removes ${idList(removed)}`]
         .filter(Boolean)
         .join(' · '),
     });

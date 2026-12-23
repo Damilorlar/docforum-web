@@ -2,7 +2,6 @@
 import { http } from 'msw';
 import { db } from '../db';
 import { badRequest, notFound, paramId, respond } from '../helpers';
-import { useMockStore } from '../mock-store';
 import type {
   CatalogItem,
   FacilityPrice,
@@ -83,31 +82,18 @@ export const facilitySettingsHandlers = [
   ),
 
   http.get(
-    '*/facilities/me/prices',
-    respond('list', () => db.facilityPrices.filter((price) => price.facilityId === 'fac-main')),
-  ),
-
-  // Any facility's public price history (issue #427), in core's envelope and
-  // order. Declared after `/facilities/me/prices`, which it would also match.
-  http.get(
     '*/facilities/:facilityId/prices',
-    respond('json', ({ params }) => {
-      const facilityId = paramId(params, 'facilityId');
-      if (!db.facilities.some((facility) => facility.id === facilityId)) return notFound('facility');
-      const prices = db.facilityPrices
-        .filter((price) => price.facilityId === facilityId)
-        .sort(
-          (a, b) =>
-            a.catalogItemCode.localeCompare(b.catalogItemCode) ||
-            Date.parse(b.effectiveFrom) - Date.parse(a.effectiveFrom),
-        );
-      return { prices: useMockStore.getState().scenario === 'empty' ? [] : prices };
-    }),
+    respond('list', ({ params }) =>
+      db.facilityPrices.filter(
+        (price) => price.facilityId === paramId(params, 'facilityId'),
+      ),
+    ),
   ),
 
   http.post(
-    '*/facilities/me/prices',
-    respond('json', async ({ request }) => {
+    '*/facilities/:facilityId/prices',
+    respond('json', async ({ params, request }) => {
+      const facilityId = paramId(params, 'facilityId');
       const body = (await request.json().catch(() => ({}))) as Partial<FacilityPrice>;
       const catalogItem = db.catalogItems.find((item) => item.code === body.catalogItemCode);
       if (!catalogItem) return badRequest('catalogItemCode is not in the catalog');
@@ -126,7 +112,7 @@ export const facilitySettingsHandlers = [
 
       const created: FacilityPrice = {
         id: `prc-mock-${Date.now()}`,
-        facilityId: 'fac-main',
+        facilityId,
         catalogItemCode: catalogItem.code,
         catalogItemName: catalogItem.name,
         asset: body.asset,

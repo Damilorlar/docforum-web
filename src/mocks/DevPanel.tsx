@@ -4,8 +4,7 @@
 // application tree itself never imports anything under src/mocks/.
 import { useState } from 'react';
 import { queryClient } from '../query-client';
-import { db, resetDb } from './db';
-import { notificationKeys } from '../query-keys';
+import { resetDb } from './db';
 import { resetMockSessions } from './handlers/auth';
 import styles from './DevPanel.module.css';
 import { useMockStore, type MockScenario } from './mock-store';
@@ -14,44 +13,7 @@ import { activateMockRole, mockSignOut } from './roles';
 import type { Role } from '../types/models';
 
 const ROLES: Role[] = ['patient', 'doctor', 'facility', 'admin'];
-const SCENARIOS: MockScenario[] = [
-  'normal',
-  'empty',
-  'error',
-  'network-once',
-  'wallet_missing',
-  'trustline_missing',
-];
-
-const SCENARIO_LABELS: Record<MockScenario, string> = {
-  normal: 'normal',
-  empty: 'empty states',
-  error: 'errors',
-  'network-once': 'network once',
-  wallet_missing: 'no payout wallet',
-  trustline_missing: 'missing trustline',
-};
-
-let simulatedCount = 0;
-
-/**
- * Adds an unread notification to the mock inbox and refetches it, so the
- * bell's "new notification" announcement (issue #246) can be checked with a
- * screen reader without waiting for the 60s poll.
- */
-function simulateNotification(): void {
-  simulatedCount += 1;
-  db.notifications.push({
-    id: `ntf-simulated-${simulatedCount}`,
-    kind: 'system_announcement',
-    title: `Simulated notification ${simulatedCount} (fake)`,
-    body: 'Added from the mock API panel to test new-notification announcements.',
-    link: null,
-    readAt: null,
-    createdAt: new Date().toISOString(),
-  });
-  void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
-}
+const SCENARIOS: MockScenario[] = ['normal', 'empty', 'error', 'network-once'];
 
 export function DevPanel() {
   const [open, setOpen] = useState(true);
@@ -126,7 +88,7 @@ export function DevPanel() {
                 queryClient.invalidateQueries();
               }}
             >
-              {SCENARIO_LABELS[s]}
+              {s === 'normal' ? 'normal' : s === 'empty' ? 'empty states' : s === 'error' ? 'errors' : 'network once'}
             </button>
           ))}
         </div>
@@ -140,10 +102,8 @@ export function DevPanel() {
           {KNOWN_FLAGS.map((flag) => {
             const checked = flagOverrides[flag] ?? flag === 'notification_preferences';
             return (
-              // eslint-disable-next-line jsx-a11y/label-has-associated-control -- label wraps checkbox and nested flag name/description spans (https://github.com/DocForum/docforum-web/issues/458)
-              <label key={flag} htmlFor={`mock-flag-${flag}`} className={styles.flagRow} title={FLAG_DESCRIPTIONS[flag]}>
+              <label key={flag} className={styles.flagRow} title={FLAG_DESCRIPTIONS[flag]}>
                 <input
-                  id={`mock-flag-${flag}`}
                   type="checkbox"
                   checked={checked}
                   onChange={(event) => {
@@ -202,9 +162,6 @@ export function DevPanel() {
           }}
         >
           Reset data
-        </button>
-        <button type="button" className={styles.action} onClick={simulateNotification}>
-          Simulate a new notification
         </button>
         <button type="button" className={styles.action} onClick={mockSignOut}>
           Sign out

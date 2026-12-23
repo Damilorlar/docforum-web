@@ -1,5 +1,4 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { useFormat } from '../i18n/useFormat';
 import styles from './PrintLayout.module.css';
 
 // ─── Logo (inline SVG so it prints without network) ──────────────────────
@@ -35,10 +34,15 @@ export interface PrintLayoutProps {
   offScreen?: boolean;
 }
 
+function formatDate(d: Date): string {
+  return d.toLocaleString(undefined, {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  });
+}
 
 export function PrintLayout({ title, children, offScreen = false }: PrintLayoutProps) {
-  const format = useFormat();
-  const generated = format.formatDateTime(new Date());
+  const generated = formatDate(new Date());
 
   return (
     <div
@@ -56,7 +60,7 @@ export function PrintLayout({ title, children, offScreen = false }: PrintLayoutP
           <span>Generated {generated}</span>
         </div>
       </header>
-      <div className={styles.body}>{children}</div>
+      <main className={styles.body}>{children}</main>
       <footer className={styles.footer}>
         <span>DocForum Health Platform &mdash; confidential</span>
         <span>Generated {generated}</span>

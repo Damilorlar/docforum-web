@@ -11,12 +11,8 @@ export interface VerificationQueueItem {
   doctorProfileId: string;
   fullName: string;
   specialties: string[];
-  /** Fallback timestamp; core's real queue carries `queueAgeSeconds`. */
+  /** When the doctor went in line for review (assumed: profile creation). */
   submittedAt: string;
-  /** How long the application has waited, in seconds (real queue field). */
-  queueAgeSeconds?: number;
-  /** True when the doctor's account is deactivated — approve is disabled. */
-  isDeactivated?: boolean;
   /** How many credential documents were submitted with the application. */
   documentCount: number;
   verificationStatus: VerificationStatus;
@@ -41,8 +37,6 @@ export interface VerificationDetail {
     verificationStatus: VerificationStatus;
     specialties: string[];
     submittedAt: string;
-    /** Real queue field: deactivated doctors cannot be approved. */
-    isDeactivated?: boolean;
     createdAt: string;
     /** Sent so decisions can carry `expectedUpdatedAt` for conflict detection. */
     updatedAt: string;

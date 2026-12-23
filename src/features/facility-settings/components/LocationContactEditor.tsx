@@ -1,16 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useIntl } from 'react-intl';
 import { Button } from '../../../components/Button';
-import { ErrorSummary, errorSummaryItems, type ErrorSummaryItem } from '../../../components/ErrorSummary';
 import { TextField } from '../../../components/TextField';
-import { TimePicker } from '../../../components/TimePicker';
 import { useUpdateFacilitySettings } from '../hooks/useFacilitySettings';
-import { useT } from '../../../i18n/useT';
 import type { FacilitySettings, FacilityOpeningHours, Weekday } from '../../../types/models';
 import {
   WEEKDAYS,
-  weekdayLabel,
+  WEEKDAY_LABELS,
   draftToSettingsInput,
   hasFacilitySettingsErrors,
   settingsToDraft,
@@ -34,17 +30,10 @@ export function LocationContactEditor({
   settings,
   onDirtyChange,
 }: LocationContactEditorProps) {
-  const t = useT();
-  const { locale } = useIntl();
-  // `t` is a fresh closure on every render; keep the current one in a ref so
-  // the validation effect does not re-run (and re-set state) each render.
-  const translateRef = useRef(t);
-  translateRef.current = t;
   const [draft, setDraft] = useState<FacilitySettingsDraft>(() => settingsToDraft(settings));
   const [baseline, setBaseline] = useState(() => JSON.stringify(settingsToDraft(settings)));
   const [errors, setErrors] = useState<FacilitySettingsErrors>(EMPTY_ERRORS);
   const [showValidation, setShowValidation] = useState(false);
-  const [submitCount, setSubmitCount] = useState(0);
   const [saved, setSaved] = useState(false);
   const updateMutation = useUpdateFacilitySettings(facilityId);
   const isDirty = JSON.stringify(draft) !== baseline;
@@ -62,8 +51,8 @@ export function LocationContactEditor({
   }, [settings]);
 
   useEffect(() => {
-    if (showValidation) setErrors(validateFacilitySettings(draft, translateRef.current));
-  }, [draft, showValidation, locale]);
+    if (showValidation) setErrors(validateFacilitySettings(draft));
+  }, [draft, showValidation]);
 
   const updateField = <K extends keyof FacilitySettingsDraft>(
     key: K,
@@ -87,8 +76,7 @@ export function LocationContactEditor({
     event.preventDefault();
     setSaved(false);
     setShowValidation(true);
-    setSubmitCount((count) => count + 1);
-    const nextErrors = validateFacilitySettings(draft, t);
+    const nextErrors = validateFacilitySettings(draft);
     setErrors(nextErrors);
     if (hasFacilitySettingsErrors(nextErrors)) return;
 
@@ -115,44 +103,22 @@ export function LocationContactEditor({
     onDirtyChange(JSON.stringify(next) !== baseline);
   };
 
-  const summaryItems: ErrorSummaryItem[] = [
-    ...errorSummaryItems(errors, {
-      address: 'facility-address',
-      city: 'facility-city',
-      phone: 'facility-phone',
-      email: 'facility-email',
-      latitude: 'facility-latitude',
-      longitude: 'facility-longitude',
-    }),
-    ...WEEKDAYS.flatMap((day) => {
-      const dayErrors = errors.openingHours[day] ?? {};
-      const dayLabel = weekdayLabel(day, locale);
-      return (['opensAt', 'closesAt'] as const).flatMap((key) => {
-        const message = dayErrors[key];
-        return message
-          ? [{ fieldId: `${day}-${key === 'opensAt' ? 'opens' : 'closes'}`, message: t('facilitySettings.hours.summaryError', '{day}: {message}', { day: dayLabel, message }) }]
-          : [];
-      });
-    }),
-  ];
-
   return (
     <section className={styles.card} aria-labelledby="facility-location-heading">
       <div className={styles.cardHeader}>
         <div>
-          <h2 id="facility-location-heading">{t('facilitySettings.location.title', 'Location & contact')}</h2>
+          <h2 id="facility-location-heading">Location &amp; contact</h2>
           <p className={styles.cardSubtitle}>
-            {t('facilitySettings.location.subtitle', 'Keep the address and map pin current so patients see accurate distances, and update the phone and email patients use to reach you.')}
+            Keep the address and map pin current so patients see accurate distances, and update the
+            phone and email patients use to reach you.
           </p>
         </div>
-        {isDirty && <span className={styles.unsavedBadge}>{t('facilitySettings.common.unsavedChanges', 'Unsaved changes')}</span>}
+        {isDirty && <span className={styles.unsavedBadge}>Unsaved changes</span>}
       </div>
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
-        <ErrorSummary items={summaryItems} submitCount={submitCount} />
         <TextField
-          id="facility-address"
-          label={t('facilitySettings.location.streetAddress', 'Street address')}
+          label="Street address"
           value={draft.address}
           onChange={(event) => updateField('address', event.target.value)}
           error={errors.address}
@@ -161,8 +127,7 @@ export function LocationContactEditor({
         />
         <div className={styles.twoColumn}>
           <TextField
-            id="facility-city"
-            label={t('facilitySettings.location.city', 'City')}
+            label="City"
             value={draft.city}
             onChange={(event) => updateField('city', event.target.value)}
             error={errors.city}
@@ -170,8 +135,7 @@ export function LocationContactEditor({
             required
           />
           <TextField
-            id="facility-phone"
-            label={t('facilitySettings.location.contactPhone', 'Contact phone')}
+            label="Contact phone"
             type="tel"
             value={draft.phone}
             onChange={(event) => updateField('phone', event.target.value)}
@@ -181,8 +145,7 @@ export function LocationContactEditor({
           />
         </div>
         <TextField
-          id="facility-email"
-          label={t('facilitySettings.location.contactEmail', 'Contact email (optional)')}
+          label="Contact email (optional)"
           type="email"
           value={draft.email}
           onChange={(event) => updateField('email', event.target.value)}
@@ -191,9 +154,9 @@ export function LocationContactEditor({
         />
 
         <div className={styles.sectionDivider}>
-          <h3>{t('facilitySettings.map.title', 'Map pin')}</h3>
+          <h3>Map pin</h3>
           <p className={styles.helperText}>
-            {t('facilitySettings.map.subtitle', 'Coordinates drive distance-sorted results. Click the map or type exact coordinates.')}
+            Coordinates drive distance-sorted results. Click the map or type exact coordinates.
           </p>
         </div>
 
@@ -208,8 +171,7 @@ export function LocationContactEditor({
 
         <div className={styles.twoColumn}>
           <TextField
-            id="facility-latitude"
-            label={t('facilitySettings.location.latitude', 'Latitude')}
+            label="Latitude"
             type="number"
             inputMode="decimal"
             step="any"
@@ -219,8 +181,7 @@ export function LocationContactEditor({
             required
           />
           <TextField
-            id="facility-longitude"
-            label={t('facilitySettings.location.longitude', 'Longitude')}
+            label="Longitude"
             type="number"
             inputMode="decimal"
             step="any"
@@ -232,9 +193,9 @@ export function LocationContactEditor({
         </div>
 
         <fieldset className={styles.hoursFieldset}>
-          <legend>{t('facilitySettings.hours.title', 'Opening hours')}</legend>
+          <legend>Opening hours</legend>
           <p className={styles.helperText}>
-            {t('facilitySettings.hours.subtitle', "Set each day the facility accepts orders. Times use the facility's local time.")}
+            Set each day the facility accepts orders. Times use the facility&apos;s local time.
           </p>
           <div className={styles.hoursTable}>
             {WEEKDAYS.map((day) => {
@@ -259,29 +220,41 @@ export function LocationContactEditor({
                         })
                       }
                     />
-                    {weekdayLabel(day, locale)}
+                    {WEEKDAY_LABELS[day]}
                   </label>
                   <div className={styles.timeField}>
-                    <TimePicker
+                    <label htmlFor={`${day}-opens`}>Opens</label>
+                    <input
                       id={`${day}-opens`}
-                      label={t('facilitySettings.hours.opens', 'Opens')}
+                      type="time"
                       value={entry.opensAt ?? ''}
                       disabled={entry.closed}
-                      hideTimeZone
-                      error={dayErrors.opensAt}
-                      onChange={(value) => updateHours(day, { opensAt: value })}
+                      aria-invalid={Boolean(dayErrors.opensAt)}
+                      aria-describedby={dayErrors.opensAt ? `${day}-opens-error` : undefined}
+                      onChange={(event) => updateHours(day, { opensAt: event.target.value })}
                     />
+                    {dayErrors.opensAt && (
+                      <span id={`${day}-opens-error`} className={styles.timeError} role="alert">
+                        {dayErrors.opensAt}
+                      </span>
+                    )}
                   </div>
                   <div className={styles.timeField}>
-                    <TimePicker
+                    <label htmlFor={`${day}-closes`}>Closes</label>
+                    <input
                       id={`${day}-closes`}
-                      label={t('facilitySettings.hours.closes', 'Closes')}
+                      type="time"
                       value={entry.closesAt ?? ''}
                       disabled={entry.closed}
-                      hideTimeZone
-                      error={dayErrors.closesAt}
-                      onChange={(value) => updateHours(day, { closesAt: value })}
+                      aria-invalid={Boolean(dayErrors.closesAt)}
+                      aria-describedby={dayErrors.closesAt ? `${day}-closes-error` : undefined}
+                      onChange={(event) => updateHours(day, { closesAt: event.target.value })}
                     />
+                    {dayErrors.closesAt && (
+                      <span id={`${day}-closes-error`} className={styles.timeError} role="alert">
+                        {dayErrors.closesAt}
+                      </span>
+                    )}
                   </div>
                 </div>
               );
@@ -291,20 +264,18 @@ export function LocationContactEditor({
 
         {updateMutation.error && (
           <div className={styles.errorBox} role="alert">
-            {t('facilitySettings.location.saveError', 'Could not save facility settings: {message}', {
-              message: updateMutation.error.message,
-            })}
+            Could not save facility settings: {updateMutation.error.message}
           </div>
         )}
         {saved && (
           <div className={styles.successBox} role="status">
-            {t('facilitySettings.location.saved', 'Location and contact details saved.')}
+            Location and contact details saved.
           </div>
         )}
 
         <div className={styles.actions}>
           <Button type="submit" loading={updateMutation.isPending}>
-            {t('facilitySettings.location.save', 'Save location & contact')}
+            Save location &amp; contact
           </Button>
           <Button
             type="button"
@@ -312,7 +283,7 @@ export function LocationContactEditor({
             onClick={resetDraft}
             disabled={updateMutation.isPending || !isDirty}
           >
-            {t('facilitySettings.common.discard', 'Discard changes')}
+            Discard changes
           </Button>
         </div>
       </form>

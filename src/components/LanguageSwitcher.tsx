@@ -9,8 +9,8 @@ import styles from './LanguageSwitcher.module.css';
  */
 export function LanguageSwitcher() {
   const intl = useIntl();
-  const locale = useLocaleStore((state) => state.patientLocale);
-  const setLocale = useLocaleStore((state) => state.setPatientLocale);
+  const locale = useLocaleStore((state) => state.locale);
+  const setLocale = useLocaleStore((state) => state.setLocale);
 
   return (
     <label className={styles.wrapper}>
@@ -32,12 +32,8 @@ export function LanguageSwitcher() {
           if (isLocale(event.target.value)) setLocale(event.target.value);
         }}
       >
-        {/* Each option prints a language's native name, which is a passage in
-            another language: `lang` tells the screen reader to use that
-            language's pronunciation rules (WCAG 3.1.2). `value` is always a
-            BCP-47 tag, so a new locale needs no extra step here. */}
         {SUPPORTED_LOCALES.map((value) => (
-          <option key={value} value={value} lang={value}>
+          <option key={value} value={value}>
             {LOCALE_LABELS[value].native}
           </option>
         ))}

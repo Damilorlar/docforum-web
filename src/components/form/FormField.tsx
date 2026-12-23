@@ -20,8 +20,6 @@ export interface FormFieldProps<
   /** Override the field error (e.g. a server-side validation error mapped onto this field). */
   error?: string;
   hint?: string;
-  /** Show a visible `*` marker next to the label when `required` is set. */
-  requiredMarker?: boolean;
 }
 
 /**

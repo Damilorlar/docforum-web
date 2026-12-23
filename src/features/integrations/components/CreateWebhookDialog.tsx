@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import { Controller, FormProvider } from 'react-hook-form';
 import { Button } from '../../../components/Button';
-import { FormError } from '../../../components/FormError';
 import { FormField } from '../../../components/form/FormField';
 import { useZodForm } from '../../../hooks/useZodForm';
-import { useT } from '../../../i18n/useT';
 import { useCreateWebhookEndpoint } from '../hooks/useIntegrations';
 import { createWebhookSchema, WEBHOOK_EVENT_TYPES } from '../webhook-schema';
-import { webhookEventDescription } from '../webhook-events';
 import type { CreatedWebhookEndpoint } from '../../../types/models';
 import styles from './Integrations.module.css';
 
@@ -28,7 +25,6 @@ interface CreateWebhookDialogProps {
 }
 
 export function CreateWebhookDialog({ facilityId, onClose }: CreateWebhookDialogProps) {
-  const t = useT();
   const form = useZodForm(webhookSchema, {
     url: '',
     events: ['order.created', 'order.assigned', 'order.fulfilled'],
@@ -77,16 +73,12 @@ export function CreateWebhookDialog({ facilityId, onClose }: CreateWebhookDialog
       <div className={styles.modalContent}>
         {createdEndpoint ? (
           <>
-            <h3 id="create-webhook-title">
-              {t('integrations.webhookCreate.createdTitle', 'Webhook endpoint created')}
-            </h3>
+            <h3 id="create-webhook-title">Webhook endpoint created</h3>
             <div className={styles.secretWarning}>
               <span aria-hidden="true">⚠️</span>
               <span>
-                {t(
-                  'integrations.webhookCreate.secretWarning',
-                  'Copy this signing secret now. For security, it will never be shown again. Use it to verify that deliveries are genuinely from DocForum (HMAC-SHA256).',
-                )}
+                Copy this signing secret now. For security, it will never be shown again.
+                Use it to verify that deliveries are genuinely from DocForum (HMAC-SHA256).
               </span>
             </div>
             <div className={styles.secretBox}>
@@ -96,27 +88,19 @@ export function CreateWebhookDialog({ facilityId, onClose }: CreateWebhookDialog
                 className={`${styles.copyButton} ${copied ? styles.copyButtonCopied : ''}`}
                 onClick={handleCopy}
               >
-                {copied
-                  ? t('integrations.common.copied', 'Copied!')
-                  : t('integrations.common.copy', 'Copy')}
+                {copied ? 'Copied!' : 'Copy'}
               </button>
             </div>
             <div className={styles.modalActions}>
-              <Button onClick={handleDone}>
-                {t('integrations.common.savedSecret', 'I have saved the secret')}
-              </Button>
+              <Button onClick={handleDone}>I have saved the secret</Button>
             </div>
           </>
         ) : (
           <>
-            <h3 id="create-webhook-title">
-              {t('integrations.webhookCreate.title', 'Add webhook endpoint')}
-            </h3>
+            <h3 id="create-webhook-title">Add webhook endpoint</h3>
             <p className={styles.modalDescription}>
-              {t(
-                'integrations.webhookCreate.description',
-                'DocForum will send signed HTTP POST requests to this URL when the selected events occur.',
-              )}
+              DocForum will send signed HTTP POST requests to this URL when the
+              selected events occur.
             </p>
             <FormProvider {...form}>
               <form
@@ -126,16 +110,12 @@ export function CreateWebhookDialog({ facilityId, onClose }: CreateWebhookDialog
               >
                 <FormField
                   name="url"
-                  label={t('integrations.webhookCreate.urlLabel', 'Endpoint URL')}
+                  label="Endpoint URL"
                   type="text"
                   inputMode="url"
                   placeholder="https://lab.example.test/webhooks/docforum"
-                  hint={t(
-                    'integrations.webhookCreate.urlHint',
-                    "Must use HTTPS. Plain HTTP sends order and patient event data unencrypted, so only http://localhost is allowed during local development. We'll send a test event after creation.",
-                  )}
+                  hint="Must use HTTPS. Plain HTTP sends order and patient event data unencrypted, so only http://localhost is allowed during local development. We'll send a test event after creation."
                   autoComplete="url"
-                  // eslint-disable-next-line jsx-a11y/no-autofocus -- create dialog focuses the endpoint URL input on open (https://github.com/DocForum/docforum-web/issues/458)
                   autoFocus
                 />
 
@@ -148,16 +128,10 @@ export function CreateWebhookDialog({ facilityId, onClose }: CreateWebhookDialog
                       aria-invalid={Boolean(errors.events)}
                       aria-describedby={errors.events ? 'webhook-events-error' : undefined}
                     >
-                      <legend className={styles.formLabel}>
-                        {t('integrations.webhookCreate.eventsLabel', 'Events to subscribe')}
-                      </legend>
+                      <legend className={styles.formLabel}>Events to subscribe</legend>
                       <div className={styles.eventsGrid}>
                         {WEBHOOK_EVENT_TYPES.map((event) => (
-                          <label
-                            key={event}
-                            className={styles.eventCheckbox}
-                            title={webhookEventDescription(t, event)}
-                          >
+                          <label key={event} className={styles.eventCheckbox}>
                             <input
                               type="checkbox"
                               checked={field.value.includes(event)}
@@ -174,11 +148,19 @@ export function CreateWebhookDialog({ facilityId, onClose }: CreateWebhookDialog
                         ))}
                       </div>
                       {errors.events ? (
-                        <FormError id="webhook-events-error" message={errors.events.message ?? null} />
+                        <p
+                          id="webhook-events-error"
+                          role="alert"
+                          style={{
+                            color: 'var(--color-danger)',
+                            fontSize: 'var(--text-sm)',
+                            margin: 0,
+                          }}
+                        >
+                          {errors.events.message}
+                        </p>
                       ) : (
-                        <span className={styles.formHint}>
-                          {t('integrations.webhookCreate.selectEvent', 'Select at least one event.')}
-                        </span>
+                        <span className={styles.formHint}>Select at least one event.</span>
                       )}
                     </fieldset>
                   )}
@@ -191,22 +173,16 @@ export function CreateWebhookDialog({ facilityId, onClose }: CreateWebhookDialog
                     onClick={onClose}
                     disabled={createMutation.isPending}
                   >
-                    {t('common.cancel', 'Cancel')}
+                    Cancel
                   </Button>
                   <Button type="submit" loading={createMutation.isPending}>
-                    {createMutation.isPending
-                      ? t('integrations.common.creating', 'Creating…')
-                      : t('integrations.webhookCreate.submit', 'Create endpoint')}
+                    {createMutation.isPending ? 'Creating…' : 'Create endpoint'}
                   </Button>
                 </div>
                 {createMutation.isError && (
-                  <FormError
-                    id="webhook-create-error"
-                    message={t(
-                      'integrations.webhookCreate.error',
-                      'Failed to create endpoint. Please try again.',
-                    )}
-                  />
+                  <p style={{ color: '#b3261e', fontSize: 'var(--text-sm)', margin: 0 }}>
+                    Failed to create endpoint. Please try again.
+                  </p>
                 )}
               </form>
             </FormProvider>

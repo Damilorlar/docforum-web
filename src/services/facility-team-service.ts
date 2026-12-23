@@ -1,6 +1,5 @@
 import type { Schemas } from '@docforum/api-client';
-import { api, apiFetch } from './api-client';
-import type { FulfillmentStatusUpdate, PharmacyFulfillmentRecord } from '../types/models';
+import { api } from './api-client';
 
 export function listFacilityMembers(
   facilityId: string,
@@ -58,13 +57,12 @@ export function getFulfillmentQueue(
   return api.facilityTeam.getFulfillmentQueue(facilityId, { accessToken, signal });
 }
 
-export function updateFulfillmentRecord(
-  recordId: string,
-  status: FulfillmentStatusUpdate,
+export function updateFulfillmentItem(
+  facilityId: string,
+  itemId: string,
+  action: 'fulfilled' | 'rejected',
   accessToken: string,
-): Promise<PharmacyFulfillmentRecord> {
-  return apiFetch<PharmacyFulfillmentRecord>(
-    `/pharmacy-orders/fulfillments/${encodeURIComponent(recordId)}`,
-    { method: 'PATCH', body: { status }, accessToken },
-  );
+  notes?: string,
+): Promise<Schemas['FulfillmentQueueItem']> {
+  return api.facilityTeam.updateFulfillmentItem(facilityId, itemId, { action, notes }, { accessToken });
 }
